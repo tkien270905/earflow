@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
-  "updatedAt": "2026-12-22T16:55:00+07:00",
-  "notes": "Dịch 100% tiếng Việt tự nhiên, bỏ lời dẫn thừa, giọng chào mừng khi bắt đầu, nút Bắt đầu lớn & tự động liên kết AI 1 chạm."
+  "version": "1.3.0",
+  "updatedAt": "2026-12-22T17:35:00+07:00",
+  "notes": "Giọng đọc Neural chân thật có nhấn nhá chấm phẩy & tốc độ nhanh hơn, vừa đọc dịch vừa tiếp tục thu âm song công (Full-Duplex), tập trung 1 giọng nói chính & tối ưu tốc độ/độ tự nhiên khi kết nối AI."
 }

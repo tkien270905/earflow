@@ -142,6 +142,11 @@
             <small id="directionSub">auto</small>
           </button>
 
+          <button class="focus-chip active" id="voiceFocusChip" type="button" title="Tập trung vào 1 giọng nói chính, lọc tạp âm &amp; tiếng nói phụ xung quanh">
+            <span id="voiceFocusIcon">🎯</span>
+            <strong id="voiceFocusLabel">Tập trung 1 giọng</strong>
+          </button>
+
           <button class="ai-chip" id="aiStatusChip" type="button" title="Mở cài đặt Chế độ nâng cao (API)">
             <span id="aiChipIcon">◌</span>
             <strong id="aiChipLabel">Offline · Free</strong>
@@ -150,8 +155,8 @@
 
         <div class="echo-banner hidden" id="echoBanner" role="status" aria-live="polite">
           <div>
-            <strong>🛡 Echo Guard đang bật</strong>
-            <p>Mic sẽ tự tạm ngắt khi loa ngoài đang phát bản dịch để tránh vòng lặp tự dịch lại chính mình.</p>
+            <strong>🛡 Chống vọng thông minh (Full-Duplex)</strong>
+            <p>Mic vẫn thu câu mới liên tục trong lúc đọc bản dịch và tự động lọc tiếng vọng chữ để không mất nội dung.</p>
           </div>
           <button id="echoSwitchDeviceBtn" type="button">Đổi tai nghe</button>
         </div>
@@ -344,12 +349,34 @@
 
           <div class="settings-wide">
             <span>◖</span>
-            <p><b>Playback speed (TTS)</b><small id="settingsSpeedDesc">Chế độ Auto tự tăng tốc lên 1.2x khi hàng đợi có nhiều hơn 1 câu</small></p>
+            <p><b>Playback speed (TTS)</b><small id="settingsSpeedDesc">Chế độ Auto nhanh tự nhiên (1.18x) và tự tăng tốc lên 1.2x–1.36x khi hàng đợi nhiều câu</small></p>
             <div class="speed-pills" id="speedPills" role="group" aria-label="Tốc độ đọc giọng nói">
               <button class="speed-pill" type="button" data-speed="0.9">0.9x</button>
               <button class="speed-pill" type="button" data-speed="1.0">1.0x</button>
               <button class="speed-pill" type="button" data-speed="1.15">1.15x</button>
-              <button class="speed-pill active" type="button" data-speed="auto">Auto</button>
+              <button class="speed-pill" type="button" data-speed="1.25">1.25x</button>
+              <button class="speed-pill" type="button" data-speed="1.4">1.4x</button>
+              <button class="speed-pill active" type="button" data-speed="auto">Auto (Nhanh)</button>
+            </div>
+          </div>
+
+          <div class="settings-wide" id="voicePersonaCard">
+            <span>🎙</span>
+            <p>
+              <b>Giọng đọc Neural &amp; Tập trung 1 người nói</b>
+              <small id="voicePersonaDesc">Cố định 1 giọng đọc chân thật có nhấn nhá dấu phẩy/chấm và lọc tạp âm giọng phụ xung quanh.</small>
+              <label class="ai-check" for="neuralVoiceToggle" style="margin-top:8px">
+                <input type="checkbox" id="neuralVoiceToggle" checked />
+                <span>Dùng giọng đọc Neural chân thật, nhấn nhá chấm phẩy (tự chuyển giọng máy khi offline)</span>
+              </label>
+              <label class="ai-check" for="voiceFocusToggle" style="margin-top:6px">
+                <input type="checkbox" id="voiceFocusToggle" checked />
+                <span>Tập trung vào 1 giọng nói chính, lọc tạp âm &amp; tiếng nói phụ gây loãng thông tin</span>
+              </label>
+            </p>
+            <div class="speed-pills" id="voiceGenderPills" role="group" aria-label="Chọn giọng đọc phiên dịch">
+              <button class="speed-pill active" type="button" data-voice-gender="female">Nữ · Hoài My / Ava</button>
+              <button class="speed-pill" type="button" data-voice-gender="male">Nam · Nam Minh / Andrew</button>
             </div>
           </div>
 
@@ -387,7 +414,7 @@
             <span>↻</span>
             <p>
               <b>Phiên bản &amp; Cập nhật nhanh</b>
-              <small id="appVersionText">EarFlow v1.2.0 · Đã ở bản mới nhất</small>
+              <small id="appVersionText">EarFlow v1.3.0 · Đã ở bản mới nhất</small>
             </p>
             <button id="checkUpdateManualBtn" type="button">Kiểm tra cập nhật</button>
           </div>

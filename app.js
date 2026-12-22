@@ -7,7 +7,7 @@
     return;
   }
 
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
   const WELCOME_SPEECH_TEXT = 'Chào mừng đến EarFlow, ứng dụng phiên dịch cho người Việt.';
 
   const AI_PROVIDERS = {
@@ -61,7 +61,10 @@
     inputMode: Engine.isSpeechRecognitionSupported() ? 'mic' : 'demo',
     activeMode: 'Conversation',
     saveHistory: true,
-    welcomeVoice: true
+    welcomeVoice: true,
+    voiceFocus: true,
+    neuralVoice: true,
+    voiceGender: 'female'
   };
 
   const FALLBACK_DEVICES = [
@@ -285,7 +288,7 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           if (DIRECTIONS.some(d => d.id === parsed.direction)) merged.direction = parsed.direction;
-          if (['0.9', '1.0', '1.15', 'auto'].includes(String(parsed.ttsSpeed))) {
+          if (['0.9', '1.0', '1.15', '1.25', '1.4', 'auto'].includes(String(parsed.ttsSpeed))) {
             merged.ttsSpeed = String(parsed.ttsSpeed);
           }
           if (typeof parsed.outputDevice === 'string' && parsed.outputDevice.trim()) {
@@ -305,6 +308,15 @@
           }
           if (typeof parsed.welcomeVoice === 'boolean') {
             merged.welcomeVoice = parsed.welcomeVoice;
+          }
+          if (typeof parsed.voiceFocus === 'boolean') {
+            merged.voiceFocus = parsed.voiceFocus;
+          }
+          if (typeof parsed.neuralVoice === 'boolean') {
+            merged.neuralVoice = parsed.neuralVoice;
+          }
+          if (parsed.voiceGender === 'female' || parsed.voiceGender === 'male') {
+            merged.voiceGender = parsed.voiceGender;
           }
         }
       } catch {
@@ -390,8 +402,15 @@
   let sessionGlossaryMap = new Map();
   let liveFeedItems = [];
   let processSeq = 0;
+  let latestDisplayedSeq = 0;
+  let latestSpokenSeq = 0;
   let sessionToken = 0;
   let sessionStartedAtMs = 0;
+  let lastFallbackToastAt = 0;
+  let fragmentBufferText = '';
+  let fragmentBufferLang = 'auto';
+  let fragmentBufferConf = 0.94;
+  let fragmentCoalesceTimer = null;
   let pendingInstallUrl = '';
   let updateSnoozedThisSession = false;
   let latestRemoteUpdate = null;
@@ -582,13 +601,32 @@
 
     const speedLabels = {
       '0.9': 'Tốc độ đọc 0.9x · Chậm rõ dễ nghe',
-      '1.0': 'Tốc độ đọc 1.0x · Tự nhiên tiêu chuẩn',
-      '1.15': 'Tốc độ đọc 1.15x · Nhanh gọn bám kịp hội thoại',
-      auto: 'Chế độ Auto · Tự tăng tốc lên 1.2x khi hàng đợi có nhiều hơn 1 câu'
+      '1.0': 'Tốc độ đọc 1.0x · Tiêu chuẩn',
+      '1.15': 'Tốc độ đọc 1.15x · Nhanh gọn tự nhiên',
+      '1.25': 'Tốc độ đọc 1.25x · Nhịp phiên dịch nhanh',
+      '1.4': 'Tốc độ đọc 1.4x · Cực nhanh bắt kịp tốc độ nói',
+      auto: 'Chế độ Auto (Nhanh) · Mặc định 1.18x và tự tăng tốc lên 1.2x–1.36x khi có nhiều câu liên tiếp'
     };
     $('settingsSpeedDesc').textContent = speedLabels[prefs.ttsSpeed] || speedLabels.auto;
     $('saveHistoryToggle').checked = prefs.saveHistory;
     $('welcomeVoiceToggle').checked = prefs.welcomeVoice !== false;
+    $('neuralVoiceToggle').checked = prefs.neuralVoice !== false;
+    $('voiceFocusToggle').checked = prefs.voiceFocus !== false;
+
+    const focusOn = prefs.voiceFocus !== false;
+    $('voiceFocusChip').classList.toggle('active', focusOn);
+    $('voiceFocusLabel').textContent = focusOn ? 'Tập trung 1 giọng' : 'Nghe mọi giọng';
+
+    document.querySelectorAll('#voiceGenderPills .speed-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.voiceGender === (prefs.voiceGender || 'female'));
+    });
+
+    if (typeof Engine.setVoicePersona === 'function') {
+      Engine.setVoicePersona(prefs.voiceGender || 'female');
+    }
+    if (typeof Engine.setNeuralVoiceEnabled === 'function') {
+      Engine.setNeuralVoiceEnabled(prefs.neuralVoice !== false);
+    }
 
     $('liveDisclaimer').textContent =
       prefs.inputMode === 'mic'
@@ -863,10 +901,15 @@
       .join('');
   }
 
-  // ===== Audio Playback with Echo Guard =====
-  function playWithEchoGuard(text, lang, { interrupt = false, notify = false, label = 'Playing' } = {}) {
+  // ===== Audio Playback with Full-Duplex & Smart Echo Guard =====
+  function playWithEchoGuard(
+    text,
+    lang,
+    { interrupt = false, notify = false, label = 'Playing', pauseMicOnSpeaker = false } = {}
+  ) {
     if (!text) return;
     const isSpeaker = Engine.isSpeakerOutput(prefs.outputDevice);
+    const shouldPauseMic = Boolean(pauseMicOnSpeaker && isSpeaker);
     const speakBtn = $('speakBtn');
     const playStart = Date.now();
 
@@ -879,19 +922,23 @@
       lang,
       prefs.ttsSpeed,
       effectiveRate => {
-        if (isSpeaker && speechListener && speechListener.isActive()) {
+        if (shouldPauseMic && speechListener && speechListener.isActive()) {
           speechListener.pauseForEcho();
           $('sourceClarity').textContent = '🛡 Echo Guard · Tạm ngắt mic';
         }
         if (speakBtn) speakBtn.classList.add('playing');
-        $('playingState').textContent = `◖ Playing (${effectiveRate.toFixed(2).replace(/\.00$/, '')}x)`;
+        const rateTxt = effectiveRate.toFixed(2).replace(/\.00$/, '');
+        $('playingState').textContent =
+          running && !shouldPauseMic
+            ? `◖ Đang đọc (${rateTxt}x) · Mic vẫn nghe`
+            : `◖ Playing (${rateTxt}x)`;
         updatePipelineStep('pipePlay', 'active', formatLatency(Date.now() - playStart), prefs.outputDevice);
       },
       () => {
         if (speakBtn) speakBtn.classList.remove('playing');
         $('playingState').textContent = running ? '◖ Listening continuously' : '◖ Standby';
         updatePipelineStep('pipePlay', 'done', formatLatency(Date.now() - playStart), prefs.outputDevice);
-        if (isSpeaker && speechListener && speechListener.isActive()) {
+        if (shouldPauseMic && speechListener && speechListener.isActive()) {
           speechListener.resumeAfterEcho();
           $('sourceClarity').textContent = '🎙 Đang nghe lại...';
         }
@@ -900,12 +947,13 @@
     );
   }
 
-  // ===== Core Utterance Pipeline =====
+  // ===== Core Utterance Pipeline (Concurrent Zero-Drop Full-Duplex) =====
   async function processUtterance({ text, langHint = 'auto', confidence = 0.96, recogMs = 180 }) {
     const clean = String(text || '').trim();
     if (!clean) return;
 
     const mySeq = ++processSeq;
+    const mySessionToken = sessionToken;
     const forcedSource =
       prefs.direction === 'en-vi' ? 'en' : prefs.direction === 'vi-en' ? 'vi' : 'auto';
     const detectedSource = forcedSource === 'auto' ? Engine.detectLanguage(clean) : forcedSource;
@@ -925,51 +973,68 @@
     updatePipelineStep('pipeTrans', 'active', '...', aiState.connected ? `AI · ${(AI_PROVIDERS[aiState.provider] || AI_PROVIDERS.gemini).shortLabel}` : 'On-device');
     $('pipelineStatusBadge').textContent = '● Translating';
 
+    const recentContext = liveFeedItems
+      .slice(0, 3)
+      .reverse()
+      .map(item => ({ source: item.source, translation: item.translation }));
+
     const result = await Engine.translateSegment({
       text: clean,
       sourceLang: forcedSource,
       targetLang,
       aiConfig: aiState,
       vocabList: getMergedVocab(),
-      mode: prefs.activeMode
+      mode: prefs.activeMode,
+      recentContext
     });
 
-    if (mySeq !== processSeq || !running) return;
+    if (!running || mySessionToken !== sessionToken) return;
+
+    const isNewestForHero = mySeq >= latestDisplayedSeq;
+    if (isNewestForHero) {
+      latestDisplayedSeq = mySeq;
+    }
 
     const totalLatencyMs = Math.max(10, recogMs + (result.latencyMs || 0));
     latencySamples.push(totalLatencyMs);
     if (latencySamples.length > 30) latencySamples.shift();
 
-    $('translationText').textContent = result.translatedText;
-    $('sourceFlag').textContent = result.sourceLang.toUpperCase();
-    $('sourceFlag').classList.toggle('vi', result.sourceLang === 'vi');
-    $('targetFlag').textContent = result.targetLang.toUpperCase();
-    $('targetFlag').classList.toggle('vi', result.targetLang === 'vi');
+    if (isNewestForHero) {
+      $('translationText').textContent = result.translatedText;
+      $('sourceFlag').textContent = result.sourceLang.toUpperCase();
+      $('sourceFlag').classList.toggle('vi', result.sourceLang === 'vi');
+      $('targetFlag').textContent = result.targetLang.toUpperCase();
+      $('targetFlag').classList.toggle('vi', result.targetLang === 'vi');
 
-    $('translatingEngineLabel').textContent = result.engineLabel;
-    updatePipelineStep('pipeTrans', 'done', formatLatency(result.latencyMs), result.engineLabel);
-    updateLatencySummary();
+      $('translatingEngineLabel').textContent = result.engineLabel;
+      updatePipelineStep('pipeTrans', 'done', formatLatency(result.latencyMs), result.engineLabel);
+      updateLatencySummary();
 
-    if (result.usedFallback) {
-      $('pipelineStatusBadge').textContent = '● Fallback OK';
-      $('translationTime').textContent = `Fallback · ${result.engineLabel}`;
-      toast(`AI tạm gián đoạn (${result.fallbackReason}) → Đã chuyển sang ${result.engineLabel}`);
-    } else if (result.error) {
-      $('pipelineStatusBadge').textContent = '● AI Error';
-      $('translationTime').textContent = result.fallbackReason || 'Lỗi AI';
-      toast(`Lỗi AI: ${result.fallbackReason}`);
-    } else {
-      $('pipelineStatusBadge').textContent = '● Stable';
-      $('translationTime').textContent = `${result.engineLabel} · ${formatLatency(result.latencyMs)}`;
+      if (result.usedFallback) {
+        $('pipelineStatusBadge').textContent = '● Fallback OK';
+        $('translationTime').textContent = `Fallback · ${result.engineLabel}`;
+        const nowTs = Date.now();
+        if (nowTs - lastFallbackToastAt > 25000) {
+          lastFallbackToastAt = nowTs;
+          toast(`AI tạm chậm/bận (${result.fallbackReason}) → Tự chuyển mượt sang ${result.engineLabel}`);
+        }
+      } else if (result.error) {
+        $('pipelineStatusBadge').textContent = '● AI Error';
+        $('translationTime').textContent = result.fallbackReason || 'Lỗi AI';
+        toast(`Lỗi AI: ${result.fallbackReason}`);
+      } else {
+        $('pipelineStatusBadge').textContent = '● Stable';
+        $('translationTime').textContent = `${result.engineLabel} · ${formatLatency(result.latencyMs)}`;
+      }
+
+      lastPhrase = {
+        source: clean,
+        translation: result.translatedText,
+        sourceLang: result.sourceLang,
+        targetLang: result.targetLang,
+        tier: result.tier
+      };
     }
-
-    lastPhrase = {
-      source: clean,
-      translation: result.translatedText,
-      sourceLang: result.sourceLang,
-      targetLang: result.targetLang,
-      tier: result.tier
-    };
 
     const nowIso = new Date().toISOString();
     const record = {
@@ -993,8 +1058,13 @@
     renderLiveFeed();
     renderSessionGlossary(result.glossaryHits);
 
-    if (!result.error) {
-      playWithEchoGuard(result.translatedText, result.targetLang, { interrupt: false, notify: false });
+    if (!result.error && mySeq >= latestSpokenSeq - 1) {
+      latestSpokenSeq = Math.max(latestSpokenSeq, mySeq);
+      playWithEchoGuard(result.translatedText, result.targetLang, {
+        interrupt: false,
+        notify: false,
+        pauseMicOnSpeaker: false
+      });
     }
   }
 
@@ -1004,7 +1074,37 @@
     $('sessionTime').textContent = formatTimeMMSS(elapsedSeconds);
   }
 
+  function clearFragmentBuffer() {
+    if (fragmentCoalesceTimer) {
+      clearTimeout(fragmentCoalesceTimer);
+      fragmentCoalesceTimer = null;
+    }
+    fragmentBufferText = '';
+    fragmentBufferLang = 'auto';
+    fragmentBufferConf = 0.94;
+  }
+
+  function flushFragmentBuffer() {
+    if (fragmentCoalesceTimer) {
+      clearTimeout(fragmentCoalesceTimer);
+      fragmentCoalesceTimer = null;
+    }
+    const pending = fragmentBufferText.trim();
+    const langHint = fragmentBufferLang;
+    const confidence = fragmentBufferConf;
+    fragmentBufferText = '';
+    if (pending && running) {
+      processUtterance({
+        text: pending,
+        langHint,
+        confidence,
+        recogMs: 220
+      });
+    }
+  }
+
   function stopCaptureDrivers() {
+    clearFragmentBuffer();
     if (demoTimer) {
       clearTimeout(demoTimer);
       demoTimer = null;
@@ -1040,9 +1140,13 @@
     demoTimer = setTimeout(runDemoStep, 7500);
   }
 
+  const STANDALONE_SHORT_RE =
+    /^(?:hello|hi|hey|thanks|thank you|yes|no|ok|okay|sorry|bye|goodbye|xin chào|chào|chào bạn|cảm ơn|vâng|dạ|không|đúng rồi|tạm biệt)$/i;
+
   function startMicCapture() {
     speechListener = Engine.createSpeechListener({
       direction: prefs.direction,
+      voiceFocus: prefs.voiceFocus !== false,
       onInterim(interimText, langHint) {
         if (!running) return;
         $('sourceText').textContent = `${interimText}…`;
@@ -1062,8 +1166,31 @@
         ) {
           return;
         }
+        // Full-Duplex software anti-echo: ignore TTS self-bleed without ever pausing the mic
+        if (typeof Engine.isLikelyTtsEcho === 'function' && Engine.isLikelyTtsEcho(finalText)) {
+          return;
+        }
+
+        const combinedText = fragmentBufferText ? `${fragmentBufferText} ${finalText}`.trim() : finalText;
+        const words = combinedText.trim().split(/\s+/).filter(Boolean);
+        const isShortFragment =
+          prefs.voiceFocus !== false &&
+          words.length <= 2 &&
+          !/[.?!…]$/.test(combinedText) &&
+          !STANDALONE_SHORT_RE.test(combinedText.trim());
+
+        if (isShortFragment) {
+          fragmentBufferText = combinedText;
+          fragmentBufferLang = langHint;
+          fragmentBufferConf = confidence || 0.94;
+          if (fragmentCoalesceTimer) clearTimeout(fragmentCoalesceTimer);
+          fragmentCoalesceTimer = setTimeout(flushFragmentBuffer, 300);
+          return;
+        }
+
+        clearFragmentBuffer();
         processUtterance({
-          text: finalText,
+          text: combinedText,
           langHint,
           confidence: confidence || 0.94,
           recogMs: 220
@@ -1108,6 +1235,8 @@
 
     running = true;
     const mySessionToken = ++sessionToken;
+    latestDisplayedSeq = processSeq;
+    latestSpokenSeq = processSeq;
     sessionStartedAtMs = Date.now();
     elapsedSeconds = 0;
     demoIndex = 0;
@@ -1116,6 +1245,10 @@
     liveFeedItems = [];
     renderLiveFeed();
     updateLatencySummary();
+
+    if (typeof Engine.unlockAudioForSession === 'function') {
+      Engine.unlockAudioForSession();
+    }
 
     currentSession = {
       id: `sess-${Date.now()}`,
@@ -1143,7 +1276,8 @@
       playWithEchoGuard(WELCOME_SPEECH_TEXT, 'vi', {
         interrupt: true,
         notify: false,
-        label: 'welcome'
+        label: 'welcome',
+        pauseMicOnSpeaker: false
       });
     }
 
@@ -2083,7 +2217,8 @@
     playWithEchoGuard(lastPhrase.translation, lastPhrase.targetLang, {
       interrupt: true,
       notify: true,
-      label: 'translation'
+      label: 'translation',
+      pauseMicOnSpeaker: true
     });
   });
 
@@ -2091,7 +2226,8 @@
     playWithEchoGuard(lastPhrase.source, lastPhrase.sourceLang, {
       interrupt: true,
       notify: true,
-      label: 'source'
+      label: 'source',
+      pauseMicOnSpeaker: false
     });
   });
 
@@ -2187,6 +2323,47 @@
       prefs.welcomeVoice
         ? 'Đã bật lời chào giọng nói tiếng Việt đầu phiên'
         : 'Đã tắt lời chào đầu phiên'
+    );
+  });
+
+  function toggleVoiceFocus(nextState) {
+    prefs.voiceFocus = Boolean(nextState);
+    savePrefs();
+    renderControlsState();
+    if (speechListener && typeof speechListener.setVoiceFocus === 'function') {
+      speechListener.setVoiceFocus(prefs.voiceFocus);
+    }
+    toast(
+      prefs.voiceFocus
+        ? '🎯 Đã bật Tập trung 1 giọng nói chính (lọc tạp âm & tiếng nói phụ)'
+        : 'Đã tắt lọc giọng phụ (thu mọi âm thanh xung quanh)'
+    );
+  }
+
+  $('voiceFocusChip').addEventListener('click', () => toggleVoiceFocus(!(prefs.voiceFocus !== false)));
+  $('voiceFocusToggle').addEventListener('change', e => toggleVoiceFocus(Boolean(e.target.checked)));
+
+  $('neuralVoiceToggle').addEventListener('change', e => {
+    prefs.neuralVoice = Boolean(e.target.checked);
+    savePrefs();
+    renderControlsState();
+    toast(
+      prefs.neuralVoice
+        ? 'Đã bật giọng đọc Neural chân thật, nhấn nhá chấm phẩy'
+        : 'Đã chuyển sang giọng đọc mặc định trên thiết bị'
+    );
+  });
+
+  $('voiceGenderPills').addEventListener('click', e => {
+    const btn = e.target.closest('.speed-pill[data-voice-gender]');
+    if (!btn) return;
+    prefs.voiceGender = btn.dataset.voiceGender === 'male' ? 'male' : 'female';
+    savePrefs();
+    renderControlsState();
+    toast(
+      prefs.voiceGender === 'male'
+        ? 'Đã cố định 1 giọng đọc: Nam trầm rõ (Nam Minh / Andrew)'
+        : 'Đã cố định 1 giọng đọc: Nữ tự nhiên (Hoài My / Ava)'
     );
   });
 
