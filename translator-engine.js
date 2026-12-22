@@ -979,13 +979,54 @@
     return new RegExp(`(^|[\\s.,!?;:()\\[\\]"'“”‘’—–-])${escaped}(?=$|[\\s.,!?;:()\\[\\]"'“”‘’—–-])`, 'i');
   }
 
-  function findGlossaryHits(text, vocabList) {
-    const clean = normalizeText(text);
-    if (!clean || !Array.isArray(vocabList) || vocabList.length === 0) return [];
+  function computeAnchorWord(term) {
+    if (!term || !/^[a-z0-9\u00c0-\u1ef9\s-]+$/i.test(term)) return null;
+    const parts = term.split(/[\s-]+/).filter(Boolean);
+    if (!parts.length) return null;
+    let longest = parts[0];
+    for (let i = 1; i < parts.length; i++) {
+      if (parts[i].length > longest.length) longest = parts[i];
+    }
+    return longest;
+  }
 
-    const lowerClean = clean.toLowerCase();
+  function extractSentenceWordStems(lowerText) {
+    const set = new Set();
+    if (!lowerText) return set;
+    const tokens = lowerText.split(/[^a-z0-9\u00c0-\u1ef9]+/).filter(Boolean);
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      set.add(tok);
+      // Exact inverse of buildTermRegex English suffix `(?:s|es|ed|ing)?`
+      if (/^[a-z0-9]+$/.test(tok)) {
+        if (tok.length >= 3 && tok.endsWith('s')) set.add(tok.slice(0, -1));
+        if (tok.length >= 4 && tok.endsWith('es')) set.add(tok.slice(0, -2));
+        if (tok.length >= 4 && tok.endsWith('ed')) set.add(tok.slice(0, -2));
+        if (tok.length >= 5 && tok.endsWith('ing')) set.add(tok.slice(0, -3));
+      }
+    }
+    return set;
+  }
+
+  function getVocabCacheKey(list) {
+    if (!Array.isArray(list) || !list.length) return '';
+    const first = list[0];
+    const mid = list[list.length >> 1];
+    const last = list[list.length - 1];
+    return `${list.length}|${(first && (first.id || first.en)) || ''}|${(mid && (mid.id || mid.en)) || ''}|${(last && (last.id || last.en)) || ''}`;
+  }
+
+  let cachedGlossaryRef = null;
+  let cachedGlossarySig = '';
+  let cachedGlossaryCandidates = [];
+
+  function getCompiledGlossaryCandidates(vocabList) {
+    const sig = getVocabCacheKey(vocabList);
+    if (vocabList === cachedGlossaryRef && sig === cachedGlossarySig) {
+      return cachedGlossaryCandidates;
+    }
+
     const candidates = [];
-
     for (let i = 0; i < vocabList.length; i++) {
       const entry = vocabList[i];
       if (!entry || !entry.en || !entry.vi) continue;
@@ -994,9 +1035,12 @@
       if (enTerm.length >= 2) {
         candidates.push({
           entry,
+          dedupeKey: entry.id || enTerm,
           term: enTerm,
           isEnglish: true,
-          length: enTerm.length
+          length: enTerm.length,
+          anchorWord: computeAnchorWord(enTerm),
+          regex: buildTermRegex(enTerm, true)
         });
       }
 
@@ -1008,15 +1052,31 @@
       for (let j = 0; j < viParts.length; j++) {
         candidates.push({
           entry,
+          dedupeKey: entry.id || enTerm,
           term: viParts[j],
           isEnglish: false,
-          length: viParts[j].length
+          length: viParts[j].length,
+          anchorWord: computeAnchorWord(viParts[j]),
+          regex: buildTermRegex(viParts[j], false)
         });
       }
     }
 
     // Prioritize longer phrases first so multi-word idioms win over single tokens
     candidates.sort((a, b) => b.length - a.length);
+    cachedGlossaryRef = vocabList;
+    cachedGlossarySig = sig;
+    cachedGlossaryCandidates = candidates;
+    return candidates;
+  }
+
+  function findGlossaryHits(text, vocabList) {
+    const clean = normalizeText(text);
+    if (!clean || !Array.isArray(vocabList) || vocabList.length === 0) return [];
+
+    const lowerClean = clean.toLowerCase();
+    const wordSet = extractSentenceWordStems(lowerClean);
+    const candidates = getCompiledGlossaryCandidates(vocabList);
 
     const occupied = [];
     const seenIds = new Set();
@@ -1024,11 +1084,10 @@
 
     for (let i = 0; i < candidates.length; i++) {
       const item = candidates[i];
-      const dedupeKey = item.entry.id || item.entry.en.toLowerCase();
-      if (seenIds.has(dedupeKey)) continue;
+      if (item.anchorWord && !wordSet.has(item.anchorWord)) continue;
+      if (seenIds.has(item.dedupeKey)) continue;
 
-      const regex = buildTermRegex(item.term, item.isEnglish);
-      const match = regex.exec(lowerClean);
+      const match = item.regex.exec(lowerClean);
       if (!match) continue;
 
       const leadingLen = match[1] ? match[1].length : 0;
@@ -1045,7 +1104,7 @@
       if (overlaps) continue;
 
       occupied.push([start, end]);
-      seenIds.add(dedupeKey);
+      seenIds.add(item.dedupeKey);
       hits.push({
         ...item.entry,
         matchedTerm: clean.slice(start, end),
@@ -1147,33 +1206,84 @@
     'gi'
   );
 
-  function replaceOfflineTokens(segment, sourceLang, vocabList) {
-    const replacements = [];
-    const list = Array.isArray(vocabList) ? vocabList : FALLBACK_VOCAB_ENTRIES;
+  const COMPILED_CORE_EN_VI = Object.keys(CORE_EN_VI_TOKENS).map(k => ({
+    src: k,
+    dst: CORE_EN_VI_TOKENS[k],
+    isEn: true,
+    anchorWord: computeAnchorWord(k),
+    regex: buildTermRegex(k, true)
+  }));
 
+  const COMPILED_CORE_VI_EN = Object.keys(CORE_VI_EN_TOKENS).map(k => ({
+    src: k,
+    dst: CORE_VI_EN_TOKENS[k],
+    isEn: false,
+    anchorWord: computeAnchorWord(k),
+    regex: buildTermRegex(k, false)
+  }));
+
+  const cachedOfflineRep = {
+    en: { ref: null, sig: '', list: [] },
+    vi: { ref: null, sig: '', list: [] }
+  };
+
+  function getCompiledOfflineReplacements(sourceLang, vocabList) {
+    const langKey = sourceLang === 'en' ? 'en' : 'vi';
+    const list = Array.isArray(vocabList) ? vocabList : FALLBACK_VOCAB_ENTRIES;
+    const sig = getVocabCacheKey(list);
+    const slot = cachedOfflineRep[langKey];
+    if (slot.ref === list && slot.sig === sig && slot.list.length > 0) {
+      return slot.list;
+    }
+
+    const replacements = [];
     for (let i = 0; i < list.length; i++) {
       const entry = list[i];
       if (!entry || !entry.en || !entry.vi) continue;
-      if (sourceLang === 'en') {
+      if (langKey === 'en') {
+        const src = normalizeText(entry.en).toLowerCase();
+        if (!src) continue;
         const primaryVi = String(entry.vi).split('/')[0].trim();
-        replacements.push({ src: normalizeText(entry.en).toLowerCase(), dst: primaryVi, isEn: true });
+        replacements.push({
+          src,
+          dst: primaryVi,
+          isEn: true,
+          anchorWord: computeAnchorWord(src),
+          regex: buildTermRegex(src, true)
+        });
       } else {
         const viVariants = String(entry.vi)
           .split(/[\/;,]/)
           .map(s => normalizeText(s).toLowerCase())
           .filter(s => s.length >= 2);
-        viVariants.forEach(v => {
-          replacements.push({ src: v, dst: entry.en, isEn: false });
-        });
+        for (let j = 0; j < viVariants.length; j++) {
+          const v = viVariants[j];
+          replacements.push({
+            src: v,
+            dst: entry.en,
+            isEn: false,
+            anchorWord: computeAnchorWord(v),
+            regex: buildTermRegex(v, false)
+          });
+        }
       }
     }
 
-    const tokenDict = sourceLang === 'en' ? CORE_EN_VI_TOKENS : CORE_VI_EN_TOKENS;
-    Object.keys(tokenDict).forEach(k => {
-      replacements.push({ src: k, dst: tokenDict[k], isEn: sourceLang === 'en' });
-    });
+    const coreList = langKey === 'en' ? COMPILED_CORE_EN_VI : COMPILED_CORE_VI_EN;
+    for (let i = 0; i < coreList.length; i++) {
+      replacements.push(coreList[i]);
+    }
 
     replacements.sort((a, b) => b.src.length - a.src.length);
+    slot.ref = list;
+    slot.sig = sig;
+    slot.list = replacements;
+    return replacements;
+  }
+
+  function replaceOfflineTokens(segment, sourceLang, vocabList) {
+    const replacements = getCompiledOfflineReplacements(sourceLang, vocabList);
+    const wordSet = extractSentenceWordStems(String(segment || '').toLowerCase());
 
     let working = segment;
     const placeholders = [];
@@ -1195,9 +1305,9 @@
     for (let i = 0; i < replacements.length; i++) {
       const rep = replacements[i];
       if (!rep.src || rep.src.length < 1) continue;
-      const re = buildTermRegex(rep.src, rep.isEn);
-      if (re.test(working)) {
-        working = working.replace(re, (full, lead) => {
+      if (rep.anchorWord && !wordSet.has(rep.anchorWord)) continue;
+      if (rep.regex.test(working)) {
+        working = working.replace(rep.regex, (full, lead) => {
           const tokenId = `@@EF${placeholders.length}@@`;
           placeholders.push(rep.dst);
           replacedCount++;
@@ -1650,7 +1760,7 @@
     }
   }
 
-  async function translateSegment({ text, sourceLang = 'auto', targetLang, aiConfig, vocabList, mode, recentContext, asrAlternatives } = {}) {
+  async function translateSegment({ text, sourceLang = 'auto', targetLang, aiConfig, vocabList, mode, recentContext, asrAlternatives, localOnly = false } = {}) {
     const startMs = Date.now();
     const clean = normalizeText(text);
     const activeVocab = Array.isArray(vocabList) && vocabList.length > 0 ? vocabList : FALLBACK_VOCAB_ENTRIES;
@@ -1680,6 +1790,28 @@
         provider: null,
         glossaryHits: [],
         latencyMs: 0,
+        usedFallback: false,
+        fallbackReason: null
+      };
+    }
+
+    if (localOnly) {
+      const localPreview = translateOfflineFallback(
+        clean,
+        resolvedSource,
+        resolvedTarget,
+        activeVocab,
+        glossaryHits
+      );
+      return {
+        translatedText: localPreview,
+        sourceLang: resolvedSource,
+        targetLang: resolvedTarget,
+        tier: 'offline-glossary',
+        engineLabel: 'Offline Preview',
+        provider: null,
+        glossaryHits,
+        latencyMs: Math.max(1, Date.now() - startMs),
         usedFallback: false,
         fallbackReason: null
       };
@@ -1832,6 +1964,26 @@
 
     if (langHint !== 'vi') {
       out = out
+        .replace(/\bgonna\b/gi, 'going to')
+        .replace(/\bwanna\b/gi, 'want to')
+        .replace(/\bgotta\b/gi, 'got to')
+        .replace(/\blemme\b/gi, 'let me')
+        .replace(/\bgimme\b/gi, 'give me')
+        .replace(/\bdunno\b/gi, 'do not know')
+        .replace(/\bkinda\b/gi, 'kind of')
+        .replace(/\bsorta\b/gi, 'sort of')
+        .replace(/\b(should|could|would|must|might)\s+of\b/gi, '$1 have')
+        .replace(/\b(more|less|better|worse|faster|slower|easier|harder|rather|other)\s+then\b/gi, '$1 than')
+        .replace(/\bweather\s+or\s+not\b/gi, 'whether or not')
+        .replace(/\bwrite\s+now\b/gi, 'right now')
+        .replace(/\bpeace\s+of\s+(cake|work|advice|information|news|paper)\b/gi, 'piece of $1')
+        .replace(/\ba\s+peace\s+of\b/gi, 'a piece of')
+        .replace(/\b(last|next|this|every)\s+weak\b/gi, '$1 week')
+        .replace(/\b(i|you|we)\s+sea\b/gi, '$1 see')
+        .replace(/\blet(?:'s| us)\s+sea\b/gi, "let's see")
+        .replace(/\bto\s+(much|many|fast|slow|long|short|late|early|hard|easy|far|expensive)\b/gi, 'too $1')
+        .replace(/\byour\s+(welcome|right|wrong|breaking up|ready)\b/gi, 'you are $1')
+        .replace(/\bthere\s+(team|project|plan|goal|data|company|product|system|app|family|idea)\b/gi, 'their $1')
         .replace(/\b(want|going|need|have|used|try|trying|able|ready|supposed|plan|planning|like)\s+two\s+([a-z]{2,})\b/gi, '$1 to $2')
         .replace(/\bcan you here\b/gi, 'can you hear')
         .replace(/\b(?:i\s+)?can(?:'t| not) here\b/gi, m => m.replace(/here$/i, 'hear'))
@@ -1847,14 +1999,16 @@
     if (langHint !== 'en') {
       out = out
         .replace(/\bnối tiếng (anh|việt|nhật|trung|hàn|pháp)\b/gi, 'nói tiếng $1')
-        .replace(/\btiến đỏ dự án\b/gi, 'tiến độ dự án');
+        .replace(/\btiến đỏ dự án\b/gi, 'tiến độ dự án')
+        .replace(/\bbản cập nhập\b/gi, 'bản cập nhật')
+        .replace(/\bkhoogn\b/gi, 'không');
     }
     return out.replace(/\s+/g, ' ').trim();
   }
 
   function pickBestAsrAlternative(resultItem, contextHintSet) {
     const candidates = [];
-    for (let a = 0; a < 4; a++) {
+    for (let a = 0; a < 5; a++) {
       const alt = resultItem && resultItem[a];
       if (alt && typeof alt.transcript === 'string' && alt.transcript.trim()) {
         candidates.push({
@@ -1894,11 +2048,24 @@
         }
         score += Math.min(2.4, topicHits * 0.8);
       }
-      // Reward fluent grammatical pairs over common ASR homophone slips
+      // Reward fluent grammatical collocations over common ASR homophone slips
       if (/\b(?:want|going|need|have)\s+to\s+[a-z]{2,}\b/i.test(cand.transcript)) score += 0.9;
       if (/\b(?:want|going|need|have)\s+two\s+[a-z]{2,}\b/i.test(cand.transcript)) score -= 1.2;
       if (/\bcan you hear\b/i.test(cand.transcript)) score += 1.0;
       if (/\bcan you here\b/i.test(cand.transcript)) score -= 1.2;
+      if (/\b(?:should|could|would|must|might)\s+have\b/i.test(cand.transcript)) score += 0.85;
+      if (/\b(?:should|could|would|must|might)\s+of\b/i.test(cand.transcript)) score -= 1.05;
+      if (/\b(?:more|less|better|worse|faster|slower|easier|harder|rather)\s+than\b/i.test(cand.transcript)) score += 0.8;
+      if (/\b(?:more|less|better|worse|faster|slower|easier|harder|rather)\s+then\b/i.test(cand.transcript)) score -= 1.0;
+      if (/\bright now\b/i.test(cand.transcript)) score += 0.7;
+      if (/\bwrite now\b/i.test(cand.transcript)) score -= 0.9;
+      if (/\btoo\s+(?:much|many|fast|slow|long|short|late|early|hard|easy|far|expensive)\b/i.test(cand.transcript)) score += 0.7;
+      if (/\bto\s+(?:much|many|fast|slow|long|short|late|early|hard|easy|far|expensive)\b/i.test(cand.transcript)) score -= 0.9;
+      if (/\bwhether or not\b/i.test(cand.transcript)) score += 0.8;
+      if (/\bweather or not\b/i.test(cand.transcript)) score -= 1.0;
+      if (/\b(?:last|next|this|every)\s+week\b/i.test(cand.transcript)) score += 0.7;
+      if (/\b(?:last|next|this|every)\s+weak\b/i.test(cand.transcript)) score -= 0.9;
+      if (/\bpiece of\b/i.test(cand.transcript)) score += 0.6;
       if (score > bestScore) {
         bestScore = score;
         best = cand;
@@ -1912,32 +2079,56 @@
     };
   }
 
-  function extractUncommittedTail(rawTranscript, committedText) {
+  function alignUncommitted(rawTranscript, committedText) {
     const rawWords = normalizeText(rawTranscript).split(' ').filter(Boolean);
     const commWords = normalizeText(committedText).split(' ').filter(Boolean);
-    if (!commWords.length) return rawWords.join(' ');
-    if (rawWords.length <= commWords.length) return '';
+    if (!rawWords.length) return { tail: '', reset: false };
+    if (!commWords.length) return { tail: rawWords.join(' '), reset: false };
 
-    let matched = 0;
-    for (let i = 0; i < commWords.length; i++) {
-      if (normalizeForMatch(rawWords[i]) === normalizeForMatch(commWords[i])) {
-        matched++;
-      }
-    }
-    if (matched / commWords.length >= 0.65) {
-      return rawWords.slice(commWords.length).join(' ');
-    }
-    // Try sliding match for last 2 committed anchor words in case ASR revised an earlier word
-    if (commWords.length >= 2) {
-      const a1 = normalizeForMatch(commWords[commWords.length - 2]);
-      const a2 = normalizeForMatch(commWords[commWords.length - 1]);
-      for (let j = Math.max(0, commWords.length - 3); j < rawWords.length - 1; j++) {
-        if (normalizeForMatch(rawWords[j]) === a1 && normalizeForMatch(rawWords[j + 1]) === a2) {
-          return rawWords.slice(j + 2).join(' ');
+    const rawNorm = rawWords.map(normalizeForMatch);
+    const commNorm = commWords.map(normalizeForMatch);
+
+    // 1. Exact 2-word boundary anchor near end of committedText (handles insertions/revisions without chopping or duplicating)
+    if (commNorm.length >= 2 && rawNorm.length >= 2) {
+      const a1 = commNorm[commNorm.length - 2];
+      const a2 = commNorm[commNorm.length - 1];
+      const scanStart = Math.max(0, commNorm.length - 4);
+      const scanEnd = Math.min(rawNorm.length - 1, commNorm.length + 3);
+      for (let j = scanStart; j < scanEnd; j++) {
+        if (rawNorm[j] === a1 && rawNorm[j + 1] === a2) {
+          return { tail: rawWords.slice(j + 2).join(' '), reset: false };
         }
       }
     }
-    return rawWords.slice(commWords.length).join(' ');
+
+    // 2. Prefix similarity check with ±1 alignment tolerance
+    const checkLen = Math.min(rawNorm.length, commNorm.length);
+    let matched = 0;
+    for (let i = 0; i < checkLen; i++) {
+      if (
+        rawNorm[i] === commNorm[i] ||
+        (i + 1 < rawNorm.length && rawNorm[i + 1] === commNorm[i]) ||
+        (i > 0 && rawNorm[i - 1] === commNorm[i])
+      ) {
+        matched++;
+      }
+    }
+    const prefixRatio = checkLen > 0 ? matched / checkLen : 0;
+
+    if (rawWords.length <= commWords.length) {
+      if (prefixRatio >= 0.55) {
+        return { tail: '', reset: false };
+      }
+      // Browser reused results[i] for a brand-new shorter utterance: keep 100% of it!
+      return { tail: rawWords.join(' '), reset: true };
+    }
+
+    if (prefixRatio >= 0.55) {
+      return { tail: rawWords.slice(commWords.length).join(' '), reset: false };
+    }
+
+    // No prefix/anchor overlap => browser replaced results[i] with a brand-new sentence: never chop its opening words!
+    return { tail: rawWords.join(' '), reset: true };
   }
 
   function findNaturalClauseSplit(words) {
@@ -1974,6 +2165,7 @@
     let echoResumeTimer = null;
     let interimCommitTimer = null;
     const committedByIndex = new Map();
+    let pendingInterimSnapshot = null;
     let lastClauseCommitAt = 0;
     let consecutiveFastRestarts = 0;
     let gotResultInTurn = false;
@@ -2016,11 +2208,14 @@
       if (!cleanedFinal) return;
       if (voiceFocus) {
         const normWords = normalizeForMatch(cleanedFinal).split(' ').filter(Boolean);
-        if (confidence > 0 && confidence < 0.5) {
-          return;
-        }
-        if (normWords.length <= 1 && FILLER_NOISE_RE.test(normWords[0] || '') && confidence < 0.85) {
-          return;
+        // Never drop multi-word rapid sentences on low ASR confidence; only filter 1-word noise/fillers
+        if (normWords.length <= 1) {
+          if (confidence > 0 && confidence < 0.45) {
+            return;
+          }
+          if (FILLER_NOISE_RE.test(normWords[0] || '') && confidence < 0.85) {
+            return;
+          }
         }
         const detected = detectLanguage(cleanedFinal);
         const nowMs = Date.now();
@@ -2050,11 +2245,12 @@
       if (!Ctor || !active || pausedForEcho || fatalError) return;
       gotResultInTurn = false;
       committedByIndex.clear();
+      pendingInterimSnapshot = null;
       try {
         recognition = new Ctor();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.maxAlternatives = 4;
+        recognition.maxAlternatives = 5;
         recognition.lang = resolveRecognitionLang();
 
         recognition.onstart = () => {
@@ -2084,7 +2280,11 @@
             bestConfidence = picked.bestConfidence;
 
             const alreadyCommitted = committedByIndex.get(i) || '';
-            const uncommitted = extractUncommittedTail(rawPart, alreadyCommitted);
+            const aligned = alignUncommitted(rawPart, alreadyCommitted);
+            if (aligned.reset) {
+              committedByIndex.delete(i);
+            }
+            const uncommitted = aligned.tail;
 
             if (res.isFinal) {
               committedByIndex.delete(i);
@@ -2109,23 +2309,44 @@
             options.onInterim(interimTranscript.trim(), currentLangHint);
           }
           if (finalTranscript.trim()) {
+            if (latestInterimIndex < 0) {
+              pendingInterimSnapshot = null;
+            }
             emitAcceptedFinal(finalTranscript.trim(), currentLangHint, bestConfidence, latestAlternatives);
-          } else if (liveSegmenter && latestInterimIndex >= 0 && latestUncommittedInterim) {
+          }
+          // Independent check: an earlier index may finalize in the same event while a newer index is still streaming
+          if (latestInterimIndex >= 0 && latestUncommittedInterim) {
             let uWords = latestUncommittedInterim.split(/\s+/).filter(Boolean);
-            // Continuous non-stop speaker: split cleanly at natural clause boundary without waiting 20s
-            if (uWords.length >= 11 && Date.now() - lastClauseCommitAt >= 850) {
-              const splitIdx = findNaturalClauseSplit(uWords);
-              if (splitIdx > 0) {
-                const clause = uWords.slice(0, splitIdx).join(' ');
-                const prevComm = committedByIndex.get(latestInterimIndex) || '';
-                committedByIndex.set(latestInterimIndex, prevComm ? `${prevComm} ${clause}` : clause);
-                emitAcceptedFinal(clause, currentLangHint, bestConfidence, latestInterimAlts);
-                uWords = uWords.slice(splitIdx);
+            if (liveSegmenter) {
+              // Continuous non-stop speaker: split cleanly at natural clause boundary without waiting 20s
+              if (uWords.length >= 11 && Date.now() - lastClauseCommitAt >= 850) {
+                const splitIdx = findNaturalClauseSplit(uWords);
+                if (splitIdx > 0) {
+                  const clause = uWords.slice(0, splitIdx).join(' ');
+                  const prevComm = committedByIndex.get(latestInterimIndex) || '';
+                  committedByIndex.set(latestInterimIndex, prevComm ? `${prevComm} ${clause}` : clause);
+                  emitAcceptedFinal(clause, currentLangHint, bestConfidence, latestInterimAlts);
+                  uWords = uWords.slice(splitIdx);
+                }
               }
             }
+
+            const remainingText = uWords.join(' ').trim();
+            if (remainingText) {
+              pendingInterimSnapshot = {
+                text: remainingText,
+                idx: latestInterimIndex,
+                langHint: currentLangHint,
+                confidence: bestConfidence,
+                alternatives: latestInterimAlts
+              };
+            } else {
+              pendingInterimSnapshot = null;
+            }
+
             // ~1-second pause commit for meaningful complete clauses (>= 4 words)
-            if (uWords.length >= 4) {
-              const snapshotClause = uWords.join(' ').trim();
+            if (liveSegmenter && uWords.length >= 4) {
+              const snapshotClause = remainingText;
               const snapshotIdx = latestInterimIndex;
               const snapshotConf = bestConfidence;
               const snapshotAlts = latestInterimAlts;
@@ -2135,9 +2356,14 @@
                 if (!active || pausedForEcho || fatalError) return;
                 const prevComm = committedByIndex.get(snapshotIdx) || '';
                 committedByIndex.set(snapshotIdx, prevComm ? `${prevComm} ${snapshotClause}` : snapshotClause);
+                if (pendingInterimSnapshot && pendingInterimSnapshot.idx === snapshotIdx && pendingInterimSnapshot.text === snapshotClause) {
+                  pendingInterimSnapshot = null;
+                }
                 emitAcceptedFinal(snapshotClause, currentLangHint, snapshotConf, snapshotAlts);
               }, pauseWaitMs);
             }
+          } else {
+            pendingInterimSnapshot = null;
           }
         };
 
@@ -2168,8 +2394,19 @@
         recognition.onend = () => {
           recognition = null;
           if (!active || pausedForEcho || fatalError) {
+            pendingInterimSnapshot = null;
             if (!active) emitStatus('stopped', '');
             return;
+          }
+          // Rescue unfinalized mid-sentence speech before Android/iOS session respawn clears timers
+          if (pendingInterimSnapshot) {
+            const snap = pendingInterimSnapshot;
+            pendingInterimSnapshot = null;
+            const snapWords = normalizeText(snap.text).split(' ').filter(Boolean);
+            if (snapWords.length >= 3) {
+              gotResultInTurn = true;
+              emitAcceptedFinal(snap.text, snap.langHint, snap.confidence, snap.alternatives);
+            }
           }
           if (!gotResultInTurn) {
             consecutiveFastRestarts++;
@@ -2187,7 +2424,7 @@
             return;
           }
           const backoffMs = gotResultInTurn
-            ? 25
+            ? 15
             : consecutiveFastRestarts <= 1
               ? 220
               : Math.min(4000, 220 * Math.pow(2, consecutiveFastRestarts - 1));
@@ -2248,6 +2485,7 @@
         pausedForEcho = false;
         clearTimers();
         committedByIndex.clear();
+        pendingInterimSnapshot = null;
         if (recognition) {
           try {
             recognition.onend = null;
@@ -2333,12 +2571,41 @@
   let speakerOutputMode = false;
   let selectedOutputDeviceId = '';
   let activeWebAudioSource = null;
+  let activeWebAudioSafetyTimer = null;
   let activeTtsGainNode = null;
   let activeTtsAbort = null;
+  let activePrefetchAbort = null;
+  const prefetchInFlight = new Set();
   let ttsRunToken = 0;
   let separationMonitor = null;
   const neuralAudioBufferCache = new Map();
   const recentSpokenTts = [];
+
+  function withTimeout(promise, ms) {
+    let timerId = null;
+    return new Promise((resolve, reject) => {
+      timerId = setTimeout(() => {
+        timerId = null;
+        reject(new Error(`Timeout after ${ms}ms`));
+      }, ms);
+      Promise.resolve(promise).then(
+        val => {
+          if (timerId) {
+            clearTimeout(timerId);
+            timerId = null;
+          }
+          resolve(val);
+        },
+        err => {
+          if (timerId) {
+            clearTimeout(timerId);
+            timerId = null;
+          }
+          reject(err);
+        }
+      );
+    });
+  }
 
   function setVoicePersona(gender) {
     const next = String(gender || '').toLowerCase() === 'male' ? 'male' : 'female';
@@ -2433,10 +2700,16 @@
     return best;
   }
 
-  function recordTtsOutput(text, active) {
+  function recordTtsOutput(text, active, lang) {
     const norm = normalizeForMatch(text);
     if (!norm || norm.length < 3) return;
     const now = Date.now();
+    const resolvedLang =
+      lang && String(lang).toLowerCase().startsWith('vi')
+        ? 'vi'
+        : lang && String(lang).toLowerCase().startsWith('en')
+          ? 'en'
+          : detectLanguage(norm);
     const asciiNorm = stripDiacritics(norm);
     const skeleton = toPhoneticSkeleton(norm);
     const tokens = norm.split(' ').filter(Boolean);
@@ -2444,10 +2717,12 @@
     const existing = recentSpokenTts.find(item => item.norm === norm);
     if (existing) {
       existing.active = Boolean(active);
+      existing.lang = resolvedLang;
       existing.endedAt = active ? 0 : now;
     } else {
       recentSpokenTts.unshift({
         norm,
+        lang: resolvedLang,
         asciiNorm,
         skeleton,
         tokens,
@@ -2474,17 +2749,19 @@
     const skeleton = toPhoneticSkeleton(norm);
     const transTokens = norm.split(' ').filter(Boolean);
     const transAsciiTokens = asciiNorm.split(' ').filter(Boolean);
+    const transLang =
+      meta && (meta.lang === 'vi' || meta.lang === 'en') ? meta.lang : detectLanguage(norm);
     const useMaxSep = meta && typeof meta.maxSeparation === 'boolean' ? meta.maxSeparation : maxSeparationEnabled;
 
-    // Stage 4: Active loudspeaker low-confidence noise gate
+    // Stage 4: Active loudspeaker low-confidence noise gate (strictly 1-word noise only, never drops 2+ word speech)
     if (
       ttsSpeaking &&
       useMaxSep &&
       meta &&
       typeof meta.confidence === 'number' &&
       meta.confidence > 0 &&
-      meta.confidence < 0.62 &&
-      transTokens.length <= 2
+      meta.confidence < 0.55 &&
+      transTokens.length <= 1
     ) {
       return true;
     }
@@ -2493,18 +2770,19 @@
 
     for (let i = 0; i < recentSpokenTts.length; i++) {
       const entry = recentSpokenTts[i];
-      // Stage 1: Exact / substring match (accented OR diacritic-stripped ASCII)
+      // Stage 1: Exact / long substring match (accented OR diacritic-stripped ASCII)
       if (norm === entry.norm || asciiNorm === entry.asciiNorm) return true;
       if (
-        asciiNorm.length >= 9 &&
+        asciiNorm.length >= 14 &&
+        entry.asciiNorm.length >= 14 &&
         (entry.asciiNorm.includes(asciiNorm) || asciiNorm.includes(entry.asciiNorm))
       ) {
         return true;
       }
 
-      // Stage 2: Token & ASCII-token overlap
-      const minToks = entry.active ? 2 : 3;
-      if (transTokens.length >= minToks && entry.tokens.length >= 2) {
+      // Stage 2: Same-language token & ASCII-token overlap (>= 3 tokens so short natural replies are never blocked)
+      const sameLang = !entry.lang || entry.lang === transLang;
+      if (sameLang && transTokens.length >= 3 && entry.tokens.length >= 2) {
         const entryAccSet = new Set(entry.tokens);
         const entryAscSet = new Set(entry.asciiTokens);
         let accMatches = 0;
@@ -2516,17 +2794,17 @@
           if (entryAscSet.has(transAsciiTokens[k])) ascMatches++;
         }
         const ratio = Math.max(accMatches / transTokens.length, ascMatches / Math.max(1, transAsciiTokens.length));
-        if (ratio >= (entry.active ? 0.55 : 0.68)) {
+        if (ratio >= (entry.active ? 0.68 : 0.78)) {
           return true;
         }
       }
 
       // Stage 3: Cross-language phonetic skeleton 3-gram similarity (catches EN ASR hearing VI speaker bleed)
-      if (useMaxSep && skeleton.length >= 7 && entry.skeleton.length >= 7) {
+      if (useMaxSep && skeleton.length >= 14 && entry.skeleton.length >= 14) {
         const inRecentTail = entry.active || now - entry.endedAt <= 3200;
         if (inRecentTail) {
           const sim = trigramSimilarity(skeleton, entry.skeleton);
-          if (sim >= (entry.active ? 0.6 : 0.72)) {
+          if (sim >= (entry.active ? 0.66 : 0.76)) {
             return true;
           }
         }
@@ -2535,8 +2813,13 @@
     return false;
   }
 
-  async function startAcousticSeparation() {
+  async function startAcousticSeparation(opts = {}) {
     if (!maxSeparationEnabled) return { active: false };
+    // Avoid opening a competing 2nd getUserMedia mic stream while Web Speech Recognition is recording (prevents mobile audio stutter/lag)
+    const avoidDualMic = opts.avoidDualMic !== false;
+    if (avoidDualMic) {
+      return { active: true, mode: 'output-eq-only' };
+    }
     if (separationMonitor) return { active: true };
     const ctx = ensureSharedAudioContext();
     const nav = typeof navigator !== 'undefined' ? navigator : null;
@@ -2662,8 +2945,9 @@
     );
   }
 
-  function loadVoices() {
+  function loadVoices(force = false) {
     if (!isSpeechSynthesisSupported()) return [];
+    if (!force && cachedVoices.length > 0) return cachedVoices;
     try {
       const v = globalScope.speechSynthesis.getVoices();
       if (Array.isArray(v) && v.length > 0) {
@@ -2679,8 +2963,8 @@
   }
 
   if (isSpeechSynthesisSupported() && typeof globalScope.speechSynthesis.addEventListener === 'function') {
-    globalScope.speechSynthesis.addEventListener('voiceschanged', loadVoices);
-    loadVoices();
+    globalScope.speechSynthesis.addEventListener('voiceschanged', () => loadVoices(true));
+    loadVoices(true);
   }
 
   function getBestVoice(lang) {
@@ -2738,8 +3022,9 @@
 
   function resolvePlaybackRate(rate, pendingCount) {
     if (rate === 'auto') {
-      if (pendingCount >= 4) return 1.36;
-      if (pendingCount === 3) return 1.28;
+      if (pendingCount >= 5) return 1.45;
+      if (pendingCount === 4) return 1.38;
+      if (pendingCount === 3) return 1.3;
       if (pendingCount === 2) return 1.2;
       return 1.18;
     }
@@ -2795,11 +3080,12 @@
   }
 
   function speakViaSpeechSynthesis(job, targetLang, effectiveRate, myRunToken) {
+    const shortLang = targetLang.startsWith('vi') ? 'vi' : 'en';
     if (!isSpeechSynthesisSupported()) {
-      recordTtsOutput(job.text, true);
+      recordTtsOutput(job.text, true, shortLang);
       if (typeof job.onStart === 'function') job.onStart(effectiveRate);
       setTimeout(() => {
-        recordTtsOutput(job.text, false);
+        recordTtsOutput(job.text, false, shortLang);
         if (myRunToken !== ttsRunToken) return;
         ttsSpeaking = false;
         if (typeof job.onEnd === 'function') job.onEnd();
@@ -2822,7 +3108,7 @@
       if (finished) return;
       finished = true;
       if (safetyTimer) clearTimeout(safetyTimer);
-      recordTtsOutput(job.text, false);
+      recordTtsOutput(job.text, false, shortLang);
       if (myRunToken !== ttsRunToken) return;
       ttsSpeaking = false;
       if (typeof job.onEnd === 'function') job.onEnd();
@@ -2830,7 +3116,7 @@
     };
 
     utterance.onstart = () => {
-      recordTtsOutput(job.text, true);
+      recordTtsOutput(job.text, true, shortLang);
       if (typeof job.onStart === 'function') job.onStart(effectiveRate);
     };
     utterance.onend = complete;
@@ -2848,6 +3134,57 @@
     } catch {
       complete();
     }
+  }
+
+  function prefetchQueuedNeuralAudio() {
+    if (!ttsQueue.length || !canUseNeuralWebAudio()) return;
+    const ctx = ensureSharedAudioContext();
+    if (!ctx || typeof ctx.decodeAudioData !== 'function') return;
+
+    const nextJob = ttsQueue[0];
+    if (!nextJob || !nextJob.text) return;
+    const shortLang = String(nextJob.lang || '').toLowerCase().startsWith('vi') ? 'vi' : 'en';
+    const nextRate = resolvePlaybackRate(nextJob.rate, ttsQueue.length);
+    const expressiveText = enhanceProsodyText(nextJob.text, shortLang) || nextJob.text;
+    const cacheKey = `${shortLang}:${preferredVoiceGender}:${Math.round(nextRate * 20)}:${expressiveText}`;
+    if (neuralAudioBufferCache.has(cacheKey) || prefetchInFlight.has(cacheKey)) return;
+
+    prefetchInFlight.add(cacheKey);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    activePrefetchAbort = controller;
+    const fetchTimer = controller ? setTimeout(() => controller.abort(), 2800) : null;
+
+    (async () => {
+      try {
+        const res = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
+          body: JSON.stringify({
+            text: expressiveText,
+            lang: shortLang,
+            gender: preferredVoiceGender,
+            rate: nextRate
+          })
+        });
+        if (!res || !res.ok) return;
+        const upstream = (res.headers && typeof res.headers.get === 'function' && res.headers.get('x-earflow-tts-upstream')) || '';
+        const rawBuf = await res.arrayBuffer();
+        if (!rawBuf || rawBuf.byteLength < 300) return;
+        const decoded = await withTimeout(ctx.decodeAudioData(rawBuf.slice(0)), 2200);
+        neuralAudioBufferCache.set(cacheKey, { buffer: decoded, rateBaked: upstream === 'edge-neural' });
+        if (neuralAudioBufferCache.size > 24) {
+          const firstKey = neuralAudioBufferCache.keys().next().value;
+          if (firstKey) neuralAudioBufferCache.delete(firstKey);
+        }
+      } catch {
+        // Non-fatal prefetch miss; speakViaNeuralWebAudio will fetch on demand
+      } finally {
+        if (fetchTimer) clearTimeout(fetchTimer);
+        if (activePrefetchAbort === controller) activePrefetchAbort = null;
+        prefetchInFlight.delete(cacheKey);
+      }
+    })();
   }
 
   async function speakViaNeuralWebAudio(job, targetLang, effectiveRate, myRunToken) {
@@ -2889,7 +3226,7 @@
           throw new Error('Empty TTS audio buffer');
         }
         if (myRunToken !== ttsRunToken) return;
-        const decoded = await ctx.decodeAudioData(rawBuf.slice(0));
+        const decoded = await withTimeout(ctx.decodeAudioData(rawBuf.slice(0)), 2200);
         cachedAudio = { buffer: decoded, rateBaked: upstream === 'edge-neural' };
         neuralAudioBufferCache.set(cacheKey, cachedAudio);
         if (neuralAudioBufferCache.size > 24) {
@@ -2913,16 +3250,16 @@
 
     try {
       if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-        await ctx.resume().catch(() => {});
+        await withTimeout(ctx.resume(), 800).catch(() => {});
       }
       if (myRunToken !== ttsRunToken) return;
 
       const source = ctx.createBufferSource();
       source.buffer = cachedAudio.buffer;
-      const catchUpBoost = ttsQueue.length >= 1 ? Math.min(1.2, 1 + ttsQueue.length * 0.05) : 1.0;
+      const catchUpBoost = ttsQueue.length >= 1 ? Math.min(1.22, 1 + ttsQueue.length * 0.05) : 1.0;
       const playRate = cachedAudio.rateBaked
         ? catchUpBoost
-        : Math.max(0.85, Math.min(1.38, effectiveRate * (ttsQueue.length >= 2 ? 1.06 : 1.0)));
+        : Math.max(0.85, Math.min(1.45, effectiveRate * (ttsQueue.length >= 2 ? 1.06 : 1.0)));
       source.playbackRate.value = playRate;
 
       // Anti-chassis-bleed acoustic separation & warm headphone mastering chain
@@ -2953,22 +3290,38 @@
 
       activeWebAudioSource = source;
       let finished = false;
+      let safetyTimer = null;
       const complete = () => {
         if (finished) return;
         finished = true;
+        if (safetyTimer) {
+          clearTimeout(safetyTimer);
+          if (activeWebAudioSafetyTimer === safetyTimer) activeWebAudioSafetyTimer = null;
+          safetyTimer = null;
+        }
         if (activeWebAudioSource === source) activeWebAudioSource = null;
         if (activeTtsGainNode === gainNode) activeTtsGainNode = null;
-        recordTtsOutput(job.text, false);
+        recordTtsOutput(job.text, false, shortLang);
         if (myRunToken !== ttsRunToken) return;
         ttsSpeaking = false;
         if (typeof job.onEnd === 'function') job.onEnd();
         processTtsQueue();
       };
 
+      const rawDurSec = cachedAudio && cachedAudio.buffer && Number.isFinite(cachedAudio.buffer.duration)
+        ? cachedAudio.buffer.duration
+        : 3;
+      const safetyMs = Math.min(22000, Math.max(2500, Math.round((rawDurSec * 1000) / Math.max(0.7, playRate)) + 1200));
+      safetyTimer = setTimeout(complete, safetyMs);
+      activeWebAudioSafetyTimer = safetyTimer;
+
       source.onended = complete;
-      recordTtsOutput(job.text, true);
+      recordTtsOutput(job.text, true, shortLang);
       if (typeof job.onStart === 'function') job.onStart(effectiveRate * catchUpBoost);
       source.start(0);
+      if (ttsQueue.length > 0) {
+        prefetchQueuedNeuralAudio();
+      }
     } catch {
       if (myRunToken !== ttsRunToken) return;
       speakViaSpeechSynthesis(job, targetLang, effectiveRate, myRunToken);
@@ -2978,13 +3331,9 @@
   function processTtsQueue() {
     if (ttsSpeaking || ttsQueue.length === 0) return;
 
-    // Prevent severe backlog lag during rapid continuous talks by coalescing overflow (> 4 queued)
-    while (ttsQueue.length > 4) {
-      const oldest = ttsQueue.shift();
-      const next = ttsQueue[0];
-      if (oldest && next && oldest.lang === next.lang) {
-        next.text = `${oldest.text}. ${next.text}`;
-      }
+    // Never drop sentences during rapid talks; only guard extreme runaway backlog (> 30 sentences)
+    if (ttsQueue.length > 30) {
+      ttsQueue.splice(0, ttsQueue.length - 30);
     }
 
     const job = ttsQueue.shift();
@@ -3005,6 +3354,10 @@
 
   function stopActivePlaybackOnly() {
     ttsRunToken++;
+    if (activeWebAudioSafetyTimer) {
+      clearTimeout(activeWebAudioSafetyTimer);
+      activeWebAudioSafetyTimer = null;
+    }
     if (activeTtsAbort) {
       try {
         activeTtsAbort.abort();
@@ -3012,6 +3365,14 @@
         // ignore
       }
       activeTtsAbort = null;
+    }
+    if (activePrefetchAbort) {
+      try {
+        activePrefetchAbort.abort();
+      } catch {
+        // ignore
+      }
+      activePrefetchAbort = null;
     }
     if (activeWebAudioSource) {
       try {
@@ -3414,7 +3775,7 @@
         }
         audioContextState = sharedAudioContext.state || 'running';
       }
-      loadVoices();
+      loadVoices(true);
     } catch {
       audioContextState = 'error';
     }

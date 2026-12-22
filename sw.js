@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'earflow-pwa-v5';
+const CACHE_NAME = 'earflow-pwa-v6';
 
 const PRECACHE_ASSETS = [
   './',

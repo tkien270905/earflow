@@ -7,7 +7,7 @@
     return;
   }
 
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.4.1';
   const WELCOME_SPEECH_TEXT = 'Chào mừng đến EarFlow, ứng dụng phiên dịch cho người Việt.';
 
   const AI_PROVIDERS = {
@@ -250,6 +250,7 @@
   }
 
   function saveUserVocab() {
+    invalidateMergedVocab();
     storage.setLocal(STORAGE_KEYS.userVocab, JSON.stringify(userVocabEntries));
   }
 
@@ -265,6 +266,7 @@
   }
 
   function saveVocabFlags() {
+    invalidateMergedVocab();
     storage.setLocal(STORAGE_KEYS.vocabFlags, JSON.stringify(vocabFlags));
   }
 
@@ -413,12 +415,18 @@
   let latencySamples = [];
   let sessionGlossaryMap = new Map();
   let liveFeedItems = [];
+  let sessionCommittedHistory = [];
   let processSeq = 0;
   let latestDisplayedSeq = 0;
   let latestSpokenSeq = 0;
+  let nextExpectedTtsSeq = 1;
+  const pendingTtsBySeq = new Map();
+  let ttsSeqGapTimer = null;
   let sessionToken = 0;
   let sessionStartedAtMs = 0;
   let lastFallbackToastAt = 0;
+  let lastInterimDomAt = 0;
+  let lastInterimDomText = '';
   let fragmentBufferText = '';
   let fragmentBufferLang = 'auto';
   let fragmentBufferConf = 0.94;
@@ -426,6 +434,7 @@
   let interimPreviewTimer = null;
   let interimPreviewSeq = 0;
   let lastPreviewSource = '';
+  let cachedMergedVocab = null;
   let pendingInstallUrl = '';
   let updateSnoozedThisSession = false;
   let latestRemoteUpdate = null;
@@ -468,9 +477,14 @@
     return DIRECTIONS.find(d => d.id === id) || DIRECTIONS[0];
   }
 
+  function invalidateMergedVocab() {
+    cachedMergedVocab = null;
+  }
+
   function getMergedVocab() {
+    if (cachedMergedVocab) return cachedMergedVocab;
     const combined = [...userVocabEntries, ...baseVocabEntries];
-    return combined.map(entry => {
+    cachedMergedVocab = combined.map(entry => {
       const f = vocabFlags[entry.id] || {};
       return {
         ...entry,
@@ -478,6 +492,7 @@
         needsReview: Boolean(f.needsReview)
       };
     });
+    return cachedMergedVocab;
   }
 
   function matchesCategoryFilter(entry, filter) {
@@ -620,7 +635,7 @@
       '1.15': 'Tốc độ đọc 1.15x · Nhanh gọn tự nhiên',
       '1.25': 'Tốc độ đọc 1.25x · Nhịp phiên dịch nhanh',
       '1.4': 'Tốc độ đọc 1.4x · Cực nhanh bắt kịp tốc độ nói',
-      auto: 'Chế độ Auto (Nhanh) · Mặc định 1.18x và tự tăng tốc lên 1.2x–1.36x khi có nhiều câu liên tiếp'
+      auto: 'Chế độ Auto (Nhanh) · Mặc định 1.18x và tự tăng tốc lên 1.2x–1.45x khi có nhiều câu liên tiếp'
     };
     $('settingsSpeedDesc').textContent = speedLabels[prefs.ttsSpeed] || speedLabels.auto;
     $('saveHistoryToggle').checked = prefs.saveHistory;
@@ -977,6 +992,107 @@
     );
   }
 
+  function renderInlineStreamHistory(includeLatestInSource = false) {
+    const srcEl = $('sourceHistoryInline');
+    const trEl = $('translationHistoryInline');
+    if (srcEl) {
+      const srcPrev = includeLatestInSource
+        ? sessionCommittedHistory.slice(-3)
+        : sessionCommittedHistory.slice(0, -1).slice(-3);
+      if (srcPrev.length > 0) {
+        srcEl.innerHTML = srcPrev
+          .map(item => `<div class="stream-prev-item">${escapeHtml(item.source)}</div>`)
+          .join('');
+        srcEl.classList.remove('hidden');
+      } else {
+        srcEl.innerHTML = '';
+        srcEl.classList.add('hidden');
+      }
+    }
+    if (trEl) {
+      const trPrev = sessionCommittedHistory.slice(0, -1).slice(-3);
+      if (trPrev.length > 0) {
+        trEl.innerHTML = trPrev
+          .map(item => `<div class="stream-prev-item">${escapeHtml(item.translation)}</div>`)
+          .join('');
+        trEl.classList.remove('hidden');
+      } else {
+        trEl.innerHTML = '';
+        trEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function clearOrderedTtsState() {
+    if (ttsSeqGapTimer) {
+      clearTimeout(ttsSeqGapTimer);
+      ttsSeqGapTimer = null;
+    }
+    pendingTtsBySeq.clear();
+  }
+
+  function flushSpeakEntry(entry) {
+    if (!entry || entry.skip || !entry.text) return;
+    latestSpokenSeq = Math.max(latestSpokenSeq, entry.seq || 0);
+    playWithEchoGuard(entry.text, entry.lang, {
+      interrupt: false,
+      notify: false,
+      pauseMicOnSpeaker: false
+    });
+  }
+
+  function drainOrderedTts(expectedSessToken) {
+    if (!running || expectedSessToken !== sessionToken) return;
+
+    // 1. Flush any contiguous sequence ready from nextExpectedTtsSeq
+    while (pendingTtsBySeq.has(nextExpectedTtsSeq)) {
+      const entry = pendingTtsBySeq.get(nextExpectedTtsSeq);
+      pendingTtsBySeq.delete(nextExpectedTtsSeq);
+      nextExpectedTtsSeq++;
+      flushSpeakEntry(entry);
+    }
+
+    // 2. Flush any late straggler (seq < nextExpectedTtsSeq) so zero sentences are ever dropped
+    const stragglers = [];
+    pendingTtsBySeq.forEach((_, key) => {
+      if (key < nextExpectedTtsSeq) stragglers.push(key);
+    });
+    if (stragglers.length > 0) {
+      stragglers.sort((a, b) => a - b);
+      for (let i = 0; i < stragglers.length; i++) {
+        const k = stragglers[i];
+        const entry = pendingTtsBySeq.get(k);
+        pendingTtsBySeq.delete(k);
+        flushSpeakEntry(entry);
+      }
+    }
+
+    if (ttsSeqGapTimer) {
+      clearTimeout(ttsSeqGapTimer);
+      ttsSeqGapTimer = null;
+    }
+
+    // 3. If newer sentences finished faster while an earlier sentence is still in-flight, wait up to 850ms
+    if (pendingTtsBySeq.size > 0) {
+      ttsSeqGapTimer = setTimeout(() => {
+        ttsSeqGapTimer = null;
+        if (!running || expectedSessToken !== sessionToken || pendingTtsBySeq.size === 0) return;
+        const keys = Array.from(pendingTtsBySeq.keys()).sort((a, b) => a - b);
+        const minReady = keys[0];
+        if (minReady > nextExpectedTtsSeq) {
+          nextExpectedTtsSeq = minReady;
+        }
+        drainOrderedTts(expectedSessToken);
+      }, 850);
+    }
+  }
+
+  function enqueueOrderedTts(seq, mySessToken, { text, lang, skip = false }) {
+    if (!running || mySessToken !== sessionToken) return;
+    pendingTtsBySeq.set(seq, { seq, text, lang, skip: Boolean(skip) });
+    drainOrderedTts(mySessToken);
+  }
+
   // ===== Core Utterance Pipeline (Concurrent Zero-Drop Full-Duplex) =====
   async function processUtterance({ text, langHint = 'auto', confidence = 0.96, recogMs = 180, alternatives = [] }) {
     const clean = String(text || '').trim();
@@ -989,7 +1105,20 @@
     const detectedSource = forcedSource === 'auto' ? Engine.detectLanguage(clean) : forcedSource;
     const targetLang = detectedSource === 'en' ? 'vi' : 'en';
 
+    // Adapt auto ASR recognizer language hint when a clear multi-word sentence is detected
+    if (prefs.direction === 'auto' && speechListener && typeof speechListener.setAutoLangHint === 'function') {
+      const srcWords = clean.split(/\s+/).filter(Boolean);
+      const hasViDiacritics =
+        /[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/i.test(clean);
+      if (detectedSource === 'vi' && srcWords.length >= 3 && hasViDiacritics) {
+        speechListener.setAutoLangHint('vi');
+      } else if (detectedSource === 'en' && srcWords.length >= 4 && !hasViDiacritics) {
+        speechListener.setAutoLangHint('en');
+      }
+    }
+
     // Stage 1 & 2 UI updates
+    renderInlineStreamHistory(true);
     $('sourceText').textContent = clean;
     $('sourceFlag').textContent = detectedSource.toUpperCase();
     $('sourceFlag').classList.toggle('vi', detectedSource === 'vi');
@@ -1030,8 +1159,33 @@
     latencySamples.push(totalLatencyMs);
     if (latencySamples.length > 30) latencySamples.shift();
 
+    const nowIso = new Date().toISOString();
+    const record = {
+      seq: mySeq,
+      source: clean,
+      translation: result.translatedText,
+      sourceLang: result.sourceLang,
+      targetLang: result.targetLang,
+      tier: result.tier,
+      engineLabel: result.engineLabel,
+      latencyMs: totalLatencyMs,
+      timestamp: nowIso,
+      timeLabel: formatClockTime(nowIso)
+    };
+
+    sessionCommittedHistory.push(record);
+    sessionCommittedHistory.sort((a, b) => (a.seq || 0) - (b.seq || 0));
+    if (sessionCommittedHistory.length > 30) {
+      sessionCommittedHistory.splice(0, sessionCommittedHistory.length - 30);
+    }
+
     if (isNewestForHero) {
       $('translationText').textContent = result.translatedText;
+      const prevEl = $('interimPreviewText');
+      if (prevEl) {
+        prevEl.textContent = '';
+        prevEl.classList.add('hidden');
+      }
       $('sourceFlag').textContent = result.sourceLang.toUpperCase();
       $('sourceFlag').classList.toggle('vi', result.sourceLang === 'vi');
       $('targetFlag').textContent = result.targetLang.toUpperCase();
@@ -1067,37 +1221,25 @@
       };
     }
 
-    const nowIso = new Date().toISOString();
-    const record = {
-      source: clean,
-      translation: result.translatedText,
-      sourceLang: result.sourceLang,
-      targetLang: result.targetLang,
-      tier: result.tier,
-      engineLabel: result.engineLabel,
-      latencyMs: totalLatencyMs,
-      timestamp: nowIso,
-      timeLabel: formatClockTime(nowIso)
-    };
+    renderInlineStreamHistory(false);
 
     if (currentSession) {
       currentSession.phrases.push(record);
+      currentSession.phrases.sort((a, b) => (a.seq || 0) - (b.seq || 0));
     }
 
-    liveFeedItems.unshift(record);
+    liveFeedItems.push(record);
+    liveFeedItems.sort((a, b) => (b.seq || 0) - (a.seq || 0));
     if (liveFeedItems.length > 5) liveFeedItems.length = 5;
     renderLiveFeed();
     renderSessionGlossary(result.glossaryHits);
     syncSpeechContextHints();
 
-    if (!result.error && mySeq >= latestSpokenSeq - 1) {
-      latestSpokenSeq = Math.max(latestSpokenSeq, mySeq);
-      playWithEchoGuard(result.translatedText, result.targetLang, {
-        interrupt: false,
-        notify: false,
-        pauseMicOnSpeaker: false
-      });
-    }
+    enqueueOrderedTts(mySeq, mySessionToken, {
+      text: result.translatedText,
+      lang: result.targetLang,
+      skip: Boolean(result.error || !result.translatedText)
+    });
   }
 
   // ===== Live Session Lifecycle (Mic & Demo) =====
@@ -1113,6 +1255,11 @@
     }
     interimPreviewSeq++;
     lastPreviewSource = '';
+    const prevEl = $('interimPreviewText');
+    if (prevEl) {
+      prevEl.textContent = '';
+      prevEl.classList.add('hidden');
+    }
   }
 
   function clearFragmentBuffer() {
@@ -1167,6 +1314,7 @@
 
   function stopCaptureDrivers() {
     clearFragmentBuffer();
+    clearOrderedTtsState();
     if (demoTimer) {
       clearTimeout(demoTimer);
       demoTimer = null;
@@ -1215,16 +1363,23 @@
       liveSegmenter: prefs.fast1sSegment !== false,
       onInterim(interimText, langHint) {
         if (!running) return;
-        $('sourceText').textContent = `${interimText}…`;
-        $('sourceFlag').textContent = langHint.toUpperCase();
-        $('sourceFlag').classList.toggle('vi', langHint === 'vi');
-        $('sourceClarity').textContent = '🎙 Đang nhận dạng...';
-        updatePipelineStep('pipeRecog', 'active', 'live', `${langHint.toUpperCase()} · interim`);
-        if (typeof Engine.sampleMicVoiceEnergy === 'function') {
-          Engine.sampleMicVoiceEnergy();
-        }
-        // Live non-speaking predictive clause preview while user is mid-sentence (>= 5 words)
         const trimmedInterim = String(interimText || '').trim();
+        if (!trimmedInterim) return;
+
+        // Throttle DOM paints to <= ~13fps and skip duplicate interim text to eliminate mobile UI lag
+        const nowMs = Date.now();
+        if (trimmedInterim !== lastInterimDomText && nowMs - lastInterimDomAt >= 75) {
+          lastInterimDomAt = nowMs;
+          lastInterimDomText = trimmedInterim;
+          renderInlineStreamHistory(true);
+          $('sourceText').textContent = `${trimmedInterim}…`;
+          $('sourceFlag').textContent = langHint.toUpperCase();
+          $('sourceFlag').classList.toggle('vi', langHint === 'vi');
+          $('sourceClarity').textContent = '🎙 Đang nhận dạng...';
+          updatePipelineStep('pipeRecog', 'active', 'live', `${langHint.toUpperCase()} · interim`);
+        }
+
+        // Instant zero-network offline predictive draft into dedicated sub-line (never overwrites #translationText!)
         const wordCount = trimmedInterim.split(/\s+/).filter(Boolean).length;
         if (prefs.fast1sSegment !== false && wordCount >= 5 && trimmedInterim !== lastPreviewSource) {
           lastPreviewSource = trimmedInterim;
@@ -1241,10 +1396,6 @@
               prefs.direction === 'en-vi' ? 'en' : prefs.direction === 'vi-en' ? 'vi' : 'auto';
             const detected = forcedSource === 'auto' ? Engine.detectLanguage(trimmedInterim) : forcedSource;
             const tgt = detected === 'en' ? 'vi' : 'en';
-            const recentContext = liveFeedItems
-              .slice(0, 2)
-              .reverse()
-              .map(it => ({ source: it.source, translation: it.translation }));
             const previewRes = await Engine.translateSegment({
               text: trimmedInterim,
               sourceLang: forcedSource,
@@ -1252,7 +1403,7 @@
               aiConfig: { connected: false },
               vocabList: getMergedVocab(),
               mode: prefs.activeMode,
-              recentContext
+              localOnly: true
             });
             if (
               !running ||
@@ -1264,14 +1415,18 @@
             ) {
               return;
             }
-            $('translationText').textContent = `${previewRes.translatedText}…`;
-            $('translationTime').textContent = '⚡ Đang dự đoán nghĩa cả câu...';
-          }, 420);
+            const prevEl = $('interimPreviewText');
+            if (prevEl) {
+              prevEl.textContent = `⚡ ${previewRes.translatedText}…`;
+              prevEl.classList.remove('hidden');
+            }
+          }, 380);
         }
       },
       onFinal(finalText, langHint, confidence, alternatives) {
         if (!running) return;
         clearInterimPreview();
+        lastInterimDomText = '';
         const normalizedFinal = String(finalText || '').normalize('NFC').toLowerCase();
         if (
           Date.now() - sessionStartedAtMs < 6500 &&
@@ -1294,9 +1449,10 @@
 
         const combinedText = fragmentBufferText ? `${fragmentBufferText} ${finalText}`.trim() : finalText;
         const words = combinedText.trim().split(/\s+/).filter(Boolean);
+        // Only buffer single-word dangling fragments (<= 1 word); never delay or merge 2+ word fast phrases
         const isShortFragment =
           prefs.voiceFocus !== false &&
-          words.length <= 2 &&
+          words.length <= 1 &&
           !/[.?!…]$/.test(combinedText) &&
           !STANDALONE_SHORT_RE.test(combinedText.trim());
 
@@ -1305,7 +1461,7 @@
           fragmentBufferLang = langHint;
           fragmentBufferConf = confidence || 0.94;
           if (fragmentCoalesceTimer) clearTimeout(fragmentCoalesceTimer);
-          fragmentCoalesceTimer = setTimeout(flushFragmentBuffer, 300);
+          fragmentCoalesceTimer = setTimeout(flushFragmentBuffer, 220);
           return;
         }
 
@@ -1359,12 +1515,19 @@
     const mySessionToken = ++sessionToken;
     latestDisplayedSeq = processSeq;
     latestSpokenSeq = processSeq;
+    nextExpectedTtsSeq = processSeq + 1;
+    clearOrderedTtsState();
+    clearInterimPreview();
+    lastInterimDomAt = 0;
+    lastInterimDomText = '';
     sessionStartedAtMs = Date.now();
     elapsedSeconds = 0;
     demoIndex = 0;
     latencySamples = [];
     sessionGlossaryMap.clear();
     liveFeedItems = [];
+    sessionCommittedHistory = [];
+    renderInlineStreamHistory(false);
     renderLiveFeed();
     updateLatencySummary();
 
@@ -2179,7 +2342,7 @@
     }
     $('postUpdateTitle').textContent = `✓ Đã cập nhật thành công lên EarFlow v${APP_VERSION}!`;
     $('postUpdateNotes').textContent =
-      'Đang chạy bản mới nhất: dự đoán từ đúng ngữ cảnh, dịch nhanh 1 giây & tách biệt tối đa Loa/Mic.';
+      'Đang chạy bản mới nhất: nghe trọn 100% câu khi nói nhanh không mất chữ, nhận dạng từ chuẩn hơn và mượt mà không đơ lag.';
     $('postUpdateBanner').classList.remove('hidden');
   }
 
@@ -2954,6 +3117,7 @@
 
     userVocabEntries = [];
     vocabFlags = {};
+    invalidateMergedVocab();
     historySessions = [];
     expandedHistoryIds.clear();
     flashcardDeck = [];
@@ -2961,6 +3125,8 @@
     flashcardFlipped = false;
     sessionGlossaryMap.clear();
     liveFeedItems = [];
+    sessionCommittedHistory = [];
+    renderInlineStreamHistory(false);
     storage.removeLocal(STORAGE_KEYS.userVocab);
     storage.removeLocal(STORAGE_KEYS.vocabFlags);
     storage.removeLocal(STORAGE_KEYS.history);

@@ -35,8 +35,28 @@ function repairSpokenAsrText(raw, lang = 'auto') {
     .trim();
 
   if (lang !== 'vi') {
-    // Contextual English ASR homophone prediction
+    // Contextual English ASR fast-speech contractions & homophone prediction
     out = out
+      .replace(/\bgonna\b/gi, 'going to')
+      .replace(/\bwanna\b/gi, 'want to')
+      .replace(/\bgotta\b/gi, 'got to')
+      .replace(/\blemme\b/gi, 'let me')
+      .replace(/\bgimme\b/gi, 'give me')
+      .replace(/\bdunno\b/gi, 'do not know')
+      .replace(/\bkinda\b/gi, 'kind of')
+      .replace(/\bsorta\b/gi, 'sort of')
+      .replace(/\b(should|could|would|must|might)\s+of\b/gi, '$1 have')
+      .replace(/\b(more|less|better|worse|faster|slower|easier|harder|rather|other)\s+then\b/gi, '$1 than')
+      .replace(/\bweather\s+or\s+not\b/gi, 'whether or not')
+      .replace(/\bwrite\s+now\b/gi, 'right now')
+      .replace(/\bpeace\s+of\s+(cake|work|advice|information|news|paper)\b/gi, 'piece of $1')
+      .replace(/\ba\s+peace\s+of\b/gi, 'a piece of')
+      .replace(/\b(last|next|this|every)\s+weak\b/gi, '$1 week')
+      .replace(/\b(i|you|we)\s+sea\b/gi, '$1 see')
+      .replace(/\blet(?:'s| us)\s+sea\b/gi, "let's see")
+      .replace(/\bto\s+(much|many|fast|slow|long|short|late|early|hard|easy|far|expensive)\b/gi, 'too $1')
+      .replace(/\byour\s+(welcome|right|wrong|breaking up|ready)\b/gi, 'you are $1')
+      .replace(/\bthere\s+(team|project|plan|goal|data|company|product|system|app|family|idea)\b/gi, 'their $1')
       .replace(/\b(want|going|need|have|used|try|trying|able|ready|supposed|plan|planning|like)\s+two\s+([a-z]{2,})\b/gi, '$1 to $2')
       .replace(/\bcan you here\b/gi, 'can you hear')
       .replace(/\b(?:i\s+)?can(?:'t| not) here\b/gi, m => m.replace(/here$/i, 'hear'))
@@ -60,7 +80,9 @@ function repairSpokenAsrText(raw, lang = 'auto') {
     out = out
       .replace(/\bnối tiếng (anh|việt|nhật|trung|hàn|pháp)\b/gi, 'nói tiếng $1')
       .replace(/\btiến đỏ dự án\b/gi, 'tiến độ dự án')
-      .replace(/\bphiên dịch cho người việc\b/gi, 'phiên dịch cho người Việt');
+      .replace(/\bphiên dịch cho người việc\b/gi, 'phiên dịch cho người Việt')
+      .replace(/\bbản cập nhập\b/gi, 'bản cập nhật')
+      .replace(/\bkhoogn\b/gi, 'không');
   }
 
   return out.replace(/\s+/g, ' ').trim();
@@ -115,25 +137,50 @@ async function translateViaGoogleGtx(text, sl, tl) {
   return { translatedText: joined, detectedSource: detected, upstream: 'gtx' };
 }
 
+const CONTEXT_DEPENDENT_START_RE =
+  /^(?:and|but|so|or|because|if|then|that|it|he|she|they|them|this|these|those|which|who|when|while|although|however|actually|also|plus|still|yet|do|does|did|is|are|was|were|will|would|can|could|should|nhưng|và|vì|nên|nếu|thì|còn|ngoài ra|thêm vào đó|nó|họ|anh ấy|cô ấy|cái đó|điều đó|vậy)\b/i;
+
+function needsContextPairing(cleanText) {
+  const words = String(cleanText || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length <= 9) return true;
+  return CONTEXT_DEPENDENT_START_RE.test(cleanText);
+}
+
 async function translateWithContextViaGoogleGtx(contextLines, currentLine, sl, tl) {
-  const preparedLines = contextLines
-    .map(line => (/[.?!…]$/.test(line) ? line : `${line}.`))
-    .concat([currentLine]);
-  const block = preparedLines.join('\n');
+  const prevRaw = String(contextLines[contextLines.length - 1] || '').trim().slice(0, 110);
+  if (!prevRaw) {
+    return await translateViaGoogleGtx(currentLine, sl, tl);
+  }
+  const prevLine = /[.?!…]$/.test(prevRaw) ? prevRaw : `${prevRaw}.`;
+  const block = `${prevLine}\n>>> ${currentLine}`;
   const res = await translateViaGoogleGtx(block, sl, tl);
-  const outLines = res.translatedText
+  const rawOut = String(res.translatedText || '');
+
+  const markerIdx = rawOut.lastIndexOf('>>>');
+  if (markerIdx !== -1) {
+    const afterMarker = rawOut.slice(markerIdx + 3).replace(/^>+\s*/, '').trim();
+    if (afterMarker) {
+      return {
+        translatedText: afterMarker,
+        detectedSource: res.detectedSource,
+        upstream: 'gtx-context'
+      };
+    }
+  }
+
+  const outLines = rawOut
     .split(/\r?\n/)
-    .map(s => s.trim())
+    .map(s => s.replace(/^>+\s*/, '').trim())
     .filter(Boolean);
 
-  if (outLines.length === preparedLines.length && outLines[outLines.length - 1]) {
+  if (outLines.length >= 2 && outLines[outLines.length - 1]) {
     return {
       translatedText: outLines[outLines.length - 1],
       detectedSource: res.detectedSource,
       upstream: 'gtx-context'
     };
   }
-  // Strict fallback if GTX merged lines
+  // Strict fallback if GTX merged lines without marker
   return await translateViaGoogleGtx(currentLine, sl, tl);
 }
 
@@ -173,16 +220,16 @@ async function handleTranslate(text, sl, tl, prevContextInput) {
       ? [prevContextInput]
       : [];
   const contextLines = rawContextArr
-    .map(item => repairSpokenAsrText(String(item || '').slice(0, 220), srcLang))
+    .map(item => repairSpokenAsrText(String(item || '').slice(0, 140), srcLang))
     .filter(line => line.length >= 4 && line.toLowerCase() !== clean.toLowerCase())
-    .slice(-2);
+    .slice(-1);
 
   const startedAt = performance.now();
   let result = null;
   let lastErr = null;
 
   try {
-    if (contextLines.length > 0) {
+    if (contextLines.length > 0 && needsContextPairing(clean)) {
       result = await translateWithContextViaGoogleGtx(contextLines, clean, srcLang, dstLang);
     } else {
       result = await translateViaGoogleGtx(clean, srcLang, dstLang);

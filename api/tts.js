@@ -3,6 +3,9 @@ import { createHash, randomBytes } from 'node:crypto';
 
 export const maxDuration = 20;
 
+// Warm-container circuit breaker: skip repeated blocked Edge TLS handshakes for 15 minutes
+let edgeBlockedUntil = 0;
+
 const TRUSTED_CLIENT_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
 const EDGE_HOST = 'speech.platform.bing.com';
 const EDGE_UA =
@@ -272,7 +275,7 @@ async function synthesizeEdgeNeural(text, lang, gender, rate) {
   try {
     const withBreaks = await synthesizeEdgeOnce(text, lang, gender, rate, {
       includeBreaks: true,
-      timeoutMs: 2400
+      timeoutMs: 800
     });
     if (withBreaks && withBreaks.length > 400) return withBreaks;
   } catch (err) {
@@ -280,7 +283,7 @@ async function synthesizeEdgeNeural(text, lang, gender, rate) {
     if (err && /turn\.end with 0 audio|closed with no audio/i.test(String(err.message || ''))) {
       const cleanRetry = await synthesizeEdgeOnce(text, lang, gender, rate, {
         includeBreaks: false,
-        timeoutMs: 1800
+        timeoutMs: 700
       });
       if (cleanRetry && cleanRetry.length > 400) return cleanRetry;
     }
@@ -382,12 +385,22 @@ async function handleTts(text, lang, gender, rate) {
   let upstream = '';
   let lastErr = null;
 
-  try {
-    mp3Buffer = await synthesizeEdgeNeural(clean, targetLang, voiceGender, safeRate);
-    upstream = 'edge-neural';
-  } catch (err) {
-    lastErr = err;
-    console.warn('[EarFlow /api/tts] Edge Neural failed, falling back to Google Neural:', err && err.message ? err.message : err);
+  const now = Date.now();
+  if (now >= edgeBlockedUntil) {
+    try {
+      mp3Buffer = await synthesizeEdgeNeural(clean, targetLang, voiceGender, safeRate);
+      upstream = 'edge-neural';
+    } catch (err) {
+      lastErr = err;
+      edgeBlockedUntil = Date.now() + 15 * 60 * 1000;
+      console.warn(
+        '[EarFlow /api/tts] Edge Neural unavailable, opening 15m circuit breaker -> Google Neural:',
+        err && err.message ? err.message : err
+      );
+    }
+  }
+
+  if (!mp3Buffer || mp3Buffer.length < 300) {
     try {
       mp3Buffer = await synthesizeGoogleNeural(clean, targetLang);
       upstream = 'google-neural';

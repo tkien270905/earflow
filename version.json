@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
-  "updatedAt": "2026-12-22T17:50:00+07:00",
-  "notes": "Dự đoán từ đúng ngữ cảnh (bỏ dịch từng từ word-by-word), tự ngắt & dịch nhanh sau 1 giây kèm dự đoán nghĩa cả câu, tách biệt tối đa âm thanh Loa & Mic 4 tầng và hiển thị nút cập nhật ngay trên thanh đầu trang."
+  "version": "1.4.1",
+  "updatedAt": "2026-12-22T18:30:00+07:00",
+  "notes": "Khắc phục triệt để lỗi mất câu/cắt chữ khi nói nhanh (giữ nguyên 100% các câu theo đúng thứ tự), nghe chuẩn xác từ vựng 5-best ASR, loại bỏ đơ/lag giao diện & chống treo giọng đọc Neural."
 }
