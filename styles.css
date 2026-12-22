@@ -1292,3 +1292,54 @@
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   EarFlow v1.4.0 Upgrades — Topbar Update Pill, Post-Update Banner & Separation Chip
+   ========================================================================== */
+.top-version-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  font: 600 11px 'DM Mono', monospace;
+  white-space: nowrap;
+  transition: background .2s, border-color .2s, color .2s, box-shadow .2s, transform .15s;
+}
+.top-version-pill:hover {
+  border-color: #9cc9ad;
+  color: var(--green);
+}
+.top-version-pill.has-update {
+  border-color: #116b51;
+  background: #116b51;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(17, 107, 81, .28);
+  animation: efUpdatePulse 1.8s ease-in-out infinite;
+}
+@keyframes efUpdatePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(17, 107, 81, .35); }
+  50% { box-shadow: 0 0 0 7px rgba(17, 107, 81, 0); }
+}
+.post-update-banner {
+  background: linear-gradient(135deg, #e8f7ee 0%, #f7fcf9 100%);
+  border-color: #8bc7a4;
+}
+.sep-chip.active {
+  border-color: #7cc09a;
+  background: #e2f4ea;
+  color: #0d5b44;
+}
+@media (max-width: 760px) {
+  .top-actions {
+    gap: 7px;
+  }
+  .top-version-pill {
+    padding: 6px 9px;
+    font-size: 10.5px;
+  }
+}

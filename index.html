@@ -20,7 +20,7 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#live"><span class="brand-mark"><i></i><i></i><i></i></span><b>earflow</b><small>OFFLINE · FREE</small></a>
-      <div class="top-actions"><button class="primary" id="installAppBtn" type="button" style="padding:8px 13px;font-size:12px" title="Cài đặt EarFlow trực tiếp vào điện thoại">📲 Cài vào máy</button><button class="icon-button" id="helpBtn" type="button" title="Hướng dẫn nhanh">?</button><button class="avatar" type="button" title="Hồ sơ cá nhân cục bộ">TN</button></div>
+      <div class="top-actions"><button class="top-version-pill" id="topUpdateBtn" type="button" title="Kiểm tra và cập nhật phiên bản mới nhất">↻ v1.4.0</button><button class="primary" id="installAppBtn" type="button" style="padding:8px 13px;font-size:12px" title="Cài đặt EarFlow trực tiếp vào điện thoại">📲 Cài vào máy</button><button class="icon-button" id="helpBtn" type="button" title="Hướng dẫn nhanh">?</button><button class="avatar" type="button" title="Hồ sơ cá nhân cục bộ">TN</button></div>
     </header>
 
     <main class="layout">
@@ -44,6 +44,17 @@
           <div class="update-banner-actions">
             <button class="primary" id="applyUpdateBtn" type="button">⚡ Cập nhật ngay</button>
             <button class="btn-ghost" id="laterUpdateBtn" type="button">Để sau</button>
+          </div>
+        </div>
+
+        <div class="update-banner post-update-banner hidden" id="postUpdateBanner" role="status" aria-live="polite">
+          <div class="update-banner-copy">
+            <span class="update-badge">ĐÃ CẬP NHẬT THÀNH CÔNG</span>
+            <strong id="postUpdateTitle">EarFlow đã lên phiên bản mới nhất v1.4.0!</strong>
+            <p id="postUpdateNotes">Tách biệt tối đa âm thanh Loa &amp; Mic, tự dịch nhanh sau 1 giây &amp; dự đoán nghĩa cả câu (không dịch từng từ).</p>
+          </div>
+          <div class="update-banner-actions">
+            <button class="btn-secondary" id="closePostUpdateBtn" type="button">Đóng ×</button>
           </div>
         </div>
 
@@ -145,6 +156,11 @@
           <button class="focus-chip active" id="voiceFocusChip" type="button" title="Tập trung vào 1 giọng nói chính, lọc tạp âm &amp; tiếng nói phụ xung quanh">
             <span id="voiceFocusIcon">🎯</span>
             <strong id="voiceFocusLabel">Tập trung 1 giọng</strong>
+          </button>
+
+          <button class="focus-chip sep-chip active" id="maxSepChip" type="button" title="Tách biệt tối đa âm thanh loa với mic để vừa nghe vừa dịch không bị vọng">
+            <span>🛡</span>
+            <strong id="maxSepLabel">Tách Loa/Mic tối đa</strong>
           </button>
 
           <button class="ai-chip" id="aiStatusChip" type="button" title="Mở cài đặt Chế độ nâng cao (API)">
@@ -373,6 +389,14 @@
                 <input type="checkbox" id="voiceFocusToggle" checked />
                 <span>Tập trung vào 1 giọng nói chính, lọc tạp âm &amp; tiếng nói phụ gây loãng thông tin</span>
               </label>
+              <label class="ai-check" for="maxSeparationToggle" style="margin-top:6px">
+                <input type="checkbox" id="maxSeparationToggle" checked />
+                <span>Tách biệt tối đa âm thanh Loa &amp; Mic (Khử vọng ngữ âm 4 tầng + Lọc tần số chống dội loa + Vừa nghe vừa dịch)</span>
+              </label>
+              <label class="ai-check" for="fast1sSegmentToggle" style="margin-top:6px">
+                <input type="checkbox" id="fast1sSegmentToggle" checked />
+                <span>Tự ngắt câu thông minh &amp; dịch nhanh sau ~1 giây nghỉ hơi (dự đoán nghĩa trọn câu, tránh dồn câu quá dài)</span>
+              </label>
             </p>
             <div class="speed-pills" id="voiceGenderPills" role="group" aria-label="Chọn giọng đọc phiên dịch">
               <button class="speed-pill active" type="button" data-voice-gender="female">Nữ · Hoài My / Ava</button>
@@ -414,7 +438,7 @@
             <span>↻</span>
             <p>
               <b>Phiên bản &amp; Cập nhật nhanh</b>
-              <small id="appVersionText">EarFlow v1.3.0 · Đã ở bản mới nhất</small>
+              <small id="appVersionText">EarFlow v1.4.0 · Đã ở bản mới nhất</small>
             </p>
             <button id="checkUpdateManualBtn" type="button">Kiểm tra cập nhật</button>
           </div>

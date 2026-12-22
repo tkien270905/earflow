@@ -488,7 +488,55 @@
     ['take your time', 'cứ từ từ nhé'],
     ['welcome to vietnam', 'chào mừng đến Việt Nam'],
     ['how do you say this in vietnamese', 'câu này nói bằng tiếng Việt như thế nào'],
-    ['i am learning english', 'tôi đang học tiếng Anh']
+    ['i am learning english', 'tôi đang học tiếng Anh'],
+    ['does that make sense', 'bạn thấy vậy có hợp lý không'],
+    ['does that make sense to you', 'bạn thấy điều đó có hợp lý không'],
+    ['it makes sense', 'nghe rất hợp lý'],
+    ['that does not make sense', 'điều đó nghe không hợp lý lắm'],
+    ['i did not catch that', 'mình chưa nghe kịp câu đó'],
+    ["i didn't catch that", 'mình chưa nghe kịp câu đó'],
+    ['i did not catch the last part', 'mình chưa nghe kịp đoạn cuối'],
+    ["i didn't catch the last part", 'mình chưa nghe kịp đoạn cuối'],
+    ['can you run that by me again', 'bạn nói lại ý đó giúp mình được không'],
+    ['you are breaking up', 'âm thanh bên bạn đang hơi chập chờn'],
+    ["you're breaking up", 'âm thanh bên bạn đang hơi chập chờn'],
+    ['let us circle back tomorrow', 'chúng ta bàn lại việc này vào ngày mai nhé'],
+    ["let's circle back tomorrow", 'chúng ta bàn lại việc này vào ngày mai nhé'],
+    ['let us table this for now', 'tạm gác vấn đề này lại đã nhé'],
+    ["let's table this for now", 'tạm gác vấn đề này lại đã nhé'],
+    ['up to you', 'tùy bạn quyết định nhé'],
+    ['it is up to you', 'tùy bạn quyết định thôi'],
+    ["it's up to you", 'tùy bạn quyết định thôi'],
+    ['by the way', 'nhân tiện'],
+    ['as far as i know', 'theo như mình biết'],
+    ['at the end of the day', 'suy cho cùng'],
+    ['in a nutshell', 'nói ngắn gọn lại là'],
+    ['out of the question', 'không thể nào được'],
+    ['piece of cake', 'dễ như ăn bánh'],
+    ['under the weather', 'hơi không được khỏe trong người'],
+    ['call it a day', 'hôm nay dừng làm việc ở đây thôi'],
+    ['hang on a second', 'chờ một giây nhé'],
+    ['go ahead', 'bạn cứ tiếp tục đi'],
+    ['never mind', 'không sao đâu, đừng bận tâm'],
+    ['no wonder', 'thảo nào'],
+    ['keep in mind', 'hãy lưu ý rằng'],
+    ['figure it out', 'tìm ra cách giải quyết'],
+    ['we will figure it out', 'chúng ta sẽ tìm ra cách giải quyết thôi'],
+    ['can you hear me', 'bạn có nghe rõ mình nói không'],
+    ['can you hear me clearly', 'bạn có nghe mình nói rõ không'],
+    ['i can hear you clearly', 'mình nghe bạn nói rất rõ'],
+    ['what is going on', 'có chuyện gì đang xảy ra vậy'],
+    ['how is it going', 'dạo này mọi thứ thế nào rồi'],
+    ['let me think about it', 'để mình suy nghĩ thêm về việc này'],
+    ['it depends', 'còn tùy tình huống nữa'],
+    ['it depends on the situation', 'còn tùy thuộc vào tình huống'],
+    ['long story short', 'nói ngắn gọn là'],
+    ['to be honest', 'nói thật lòng thì'],
+    ['fair enough', 'nghe cũng hợp lý đấy'],
+    ['so far so good', 'cho đến giờ mọi thứ vẫn ổn'],
+    ['good point', 'ý đó rất hay và xác đáng'],
+    ['makes total sense', 'hoàn toàn hợp lý'],
+    ['touch base later', 'liên hệ trao đổi nhanh lại sau nhé']
   ];
 
   const CORE_EN_VI_TOKENS = {
@@ -1037,6 +1085,68 @@
     return str.charAt(0).toUpperCase() + str.slice(1);
   }
 
+  const EN_ADJ_FOR_NP = {
+    new: 'mới',
+    old: 'cũ',
+    good: 'hay',
+    great: 'tuyệt vời',
+    important: 'quan trọng',
+    clear: 'rõ ràng',
+    big: 'lớn',
+    small: 'nhỏ',
+    next: 'tiếp theo',
+    first: 'đầu tiên',
+    main: 'chính',
+    real: 'thực tế',
+    fast: 'nhanh',
+    slow: 'chậm',
+    difficult: 'khó',
+    hard: 'khó',
+    easy: 'dễ',
+    simple: 'đơn giản',
+    short: 'ngắn',
+    long: 'dài',
+    right: 'đúng',
+    wrong: 'sai'
+  };
+
+  const EN_NOUN_FOR_NP = {
+    project: 'dự án',
+    meeting: 'cuộc họp',
+    plan: 'kế hoạch',
+    goal: 'mục tiêu',
+    problem: 'vấn đề',
+    issue: 'vấn đề',
+    question: 'câu hỏi',
+    answer: 'câu trả lời',
+    idea: 'ý tưởng',
+    data: 'dữ liệu',
+    model: 'mô hình',
+    team: 'nhóm',
+    day: 'ngày',
+    week: 'tuần',
+    month: 'tháng',
+    year: 'năm',
+    time: 'thời gian',
+    way: 'cách',
+    thing: 'điều',
+    part: 'phần',
+    point: 'điểm',
+    step: 'bước',
+    word: 'từ',
+    sentence: 'câu',
+    voice: 'giọng nói',
+    sound: 'âm thanh',
+    direction: 'định hướng',
+    version: 'phiên bản',
+    update: 'bản cập nhật'
+  };
+
+  const EN_ADJ_NP_RE = new RegExp(
+    `\\b(${Object.keys(EN_ADJ_FOR_NP).join('|')})\\s+(${Object.keys(EN_NOUN_FOR_NP).join('|')})(s)?\\b`,
+    'gi'
+  );
+
   function replaceOfflineTokens(segment, sourceLang, vocabList) {
     const replacements = [];
     const list = Array.isArray(vocabList) ? vocabList : FALLBACK_VOCAB_ENTRIES;
@@ -1068,6 +1178,19 @@
     let working = segment;
     const placeholders = [];
     let replacedCount = 0;
+
+    // Anti-word-by-word: reorder English Adj + Noun into natural Vietnamese Noun + Adj first
+    if (sourceLang === 'en') {
+      working = working.replace(EN_ADJ_NP_RE, (full, adj, noun, plural) => {
+        const adjVi = EN_ADJ_FOR_NP[adj.toLowerCase()];
+        const nounVi = EN_NOUN_FOR_NP[noun.toLowerCase()];
+        if (!adjVi || !nounVi) return full;
+        const tokenId = `@@EF${placeholders.length}@@`;
+        placeholders.push(`${plural ? 'các ' : ''}${nounVi} ${adjVi}`);
+        replacedCount++;
+        return tokenId;
+      });
+    }
 
     for (let i = 0; i < replacements.length; i++) {
       const rep = replacements[i];
@@ -1193,7 +1316,7 @@
   }
 
   // Tier 2b: Built-in Free Neural Translator on Vercel (/api/translate, zero API key required)
-  async function tryServerFreeTranslate(text, sourceLang, targetLang) {
+  async function tryServerFreeTranslate(text, sourceLang, targetLang, prevContext) {
     if (typeof fetch !== 'function' || typeof globalScope === 'undefined') return null;
     const loc = globalScope.location;
     if (!loc || (loc.protocol !== 'http:' && loc.protocol !== 'https:')) return null;
@@ -1202,11 +1325,15 @@
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timerId = controller ? setTimeout(() => controller.abort(), 5000) : null;
     try {
+      const payload = { text, sourceLang, targetLang };
+      if (Array.isArray(prevContext) && prevContext.length > 0) {
+        payload.prevContext = prevContext.slice(-2);
+      }
       const res = await fetch('/api/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller ? controller.signal : undefined,
-        body: JSON.stringify({ text, sourceLang, targetLang })
+        body: JSON.stringify(payload)
       });
       if (!res || !res.ok) return null;
       const data = await res.json();
@@ -1328,7 +1455,7 @@
     return out;
   }
 
-  function buildAiPrompts({ text, sourceLang, targetLang, style, mode, glossaryHits, recentContext }) {
+  function buildAiPrompts({ text, sourceLang, targetLang, style, mode, glossaryHits, recentContext, asrAlternatives }) {
     const srcName = sourceLang === 'vi' ? 'Vietnamese' : 'English';
     const dstName = targetLang === 'vi' ? 'Vietnamese' : 'English';
     const styleGuide = STYLE_PROMPTS[style] || STYLE_PROMPTS.natural;
@@ -1355,15 +1482,26 @@
       }
     }
 
+    let altBlock = '';
+    if (Array.isArray(asrAlternatives) && asrAlternatives.length > 1) {
+      const alts = asrAlternatives
+        .slice(0, 3)
+        .map(a => `"${normalizeText(a).slice(0, 120)}"`)
+        .join(' | ');
+      altBlock = `Speech-recognition candidate hypotheses (pick/predict the words that best fit the sentence context): ${alts}.`;
+    }
+
     const systemPrompt = [
       `You are EarFlow, a real-time simultaneous audio interpreter (${srcName} to ${dstName}) speaking into a listener's headphones.`,
       styleGuide,
-      'Translate for smooth, natural spoken listening—NOT stiff textbook phrasing.',
+      'NEVER translate word-by-word. First infer and correct any misheard speech-recognition words using sentence context and phonetic similarity, interpret idioms and phrasal verbs by their true spoken intent, and express the full thought naturally as a native speaker would say it out loud.',
+      'Input arrives in ~1-second live speech clauses: use recentContext to predict and complete coherent spoken meaning for the current clause without re-translating earlier clauses.',
       'Keep pronouns consistent (e.g., mình/bạn or tôi/bạn), insert natural commas and periods where a human interpreter pauses for breath, and silently clean up speech fillers or stutters (uh, um, like, ờ, à) without dropping real meaning.',
       'Translate 100% into the target language (keep only proper nouns or brand names untranslated).',
       modeNote,
       glossaryBlock,
       contextBlock,
+      altBlock,
       'Return ONLY the final translated spoken sentence with no quotes, prefixes, labels, notes, or markdown.'
     ]
       .filter(Boolean)
@@ -1382,7 +1520,7 @@
     return `Yêu cầu AI thất bại (HTTP ${status})`;
   }
 
-  async function callByoAiTranslate({ text, sourceLang, targetLang, aiConfig, glossaryHits, mode, recentContext }) {
+  async function callByoAiTranslate({ text, sourceLang, targetLang, aiConfig, glossaryHits, mode, recentContext, asrAlternatives }) {
     if (typeof fetch !== 'function') {
       throw new Error('Trình duyệt không hỗ trợ fetch');
     }
@@ -1403,7 +1541,8 @@
       style: aiConfig.style,
       mode,
       glossaryHits,
-      recentContext
+      recentContext,
+      asrAlternatives
     });
 
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1511,7 +1650,7 @@
     }
   }
 
-  async function translateSegment({ text, sourceLang = 'auto', targetLang, aiConfig, vocabList, mode, recentContext } = {}) {
+  async function translateSegment({ text, sourceLang = 'auto', targetLang, aiConfig, vocabList, mode, recentContext, asrAlternatives } = {}) {
     const startMs = Date.now();
     const clean = normalizeText(text);
     const activeVocab = Array.isArray(vocabList) && vocabList.length > 0 ? vocabList : FALLBACK_VOCAB_ENTRIES;
@@ -1560,7 +1699,8 @@
             aiConfig,
             glossaryHits,
             mode,
-            recentContext
+            recentContext,
+            asrAlternatives
           });
           return {
             translatedText: aiText,
@@ -1617,7 +1757,10 @@
     }
 
     // Tier 2b: Built-in Free Neural Translator (/api/translate on Vercel, zero API key required)
-    const serverNeuralText = await tryServerFreeTranslate(clean, resolvedSource, resolvedTarget);
+    const prevSources = Array.isArray(recentContext)
+      ? recentContext.map(it => it && it.source).filter(Boolean).slice(-2)
+      : [];
+    const serverNeuralText = await tryServerFreeTranslate(clean, resolvedSource, resolvedTarget, prevSources);
     if (serverNeuralText) {
       return {
         translatedText: serverNeuralText,
@@ -1667,24 +1810,178 @@
   }
 
   const FILLER_NOISE_RE = /^(?:uh+|um+|hmm+|hm+|ờ+|à+|ừm+|ơ+|ah+|eh+)$/i;
+  const DANGLING_TAIL_RE =
+    /\b(?:a|an|the|to|of|in|on|at|for|with|by|from|and|or|but|because|if|that|which|who|của|cho|với|để|và|hoặc|nhưng|vì|là|đang|sẽ|đã)$/i;
+  const CLAUSE_CONNECTORS = new Set([
+    'and', 'but', 'so', 'because', 'although', 'while', 'when', 'if', 'which', 'where', 'before', 'after',
+    'nhưng', 'tuy', 'vì', 'nên', 'cho', 'khi', 'nếu', 'để', 'trong', 'mà', 'và'
+  ]);
+  const SUBJECT_BOUNDARY_WORDS = new Set([
+    'i', 'you', 'we', 'they', 'he', 'she', 'it', 'this', 'that', 'there', 'tôi', 'bạn', 'mình', 'chúng'
+  ]);
+
+  function predictContextualWords(rawText, langHint = 'en') {
+    const clean = normalizeText(rawText);
+    if (!clean || /[<>]/.test(clean)) return clean;
+
+    let out = clean
+      .replace(/\b(i|we|you|the|a|an|to|is|it|and|uh|um|ờ|à|là|thì)\s+\1\b/gi, '$1')
+      .replace(/(?:^|\s)(?:uh+|um+|hmm+)(?=$|\s|[,.?!])/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (langHint !== 'vi') {
+      out = out
+        .replace(/\b(want|going|need|have|used|try|trying|able|ready|supposed|plan|planning|like)\s+two\s+([a-z]{2,})\b/gi, '$1 to $2')
+        .replace(/\bcan you here\b/gi, 'can you hear')
+        .replace(/\b(?:i\s+)?can(?:'t| not) here\b/gi, m => m.replace(/here$/i, 'hear'))
+        .replace(/\bhere me out\b/gi, 'hear me out')
+        .replace(/\b(don't|do not|didn't|do you|i)\s+no\s+(what|how|why|where|when|who|if|whether|that|about)\b/gi, '$1 know $2')
+        .replace(/\bi don't no\b/gi, "I don't know")
+        .replace(/\bmake shore\b/gi, 'make sure')
+        .replace(/\blet(?:'s| us) meat\b/gi, "let's meet")
+        .replace(/\bnice to meat you\b/gi, 'nice to meet you')
+        .replace(/\ba line on\b/gi, 'align on')
+        .replace(/\bin stead of\b/gi, 'instead of');
+    }
+    if (langHint !== 'en') {
+      out = out
+        .replace(/\bnối tiếng (anh|việt|nhật|trung|hàn|pháp)\b/gi, 'nói tiếng $1')
+        .replace(/\btiến đỏ dự án\b/gi, 'tiến độ dự án');
+    }
+    return out.replace(/\s+/g, ' ').trim();
+  }
+
+  function pickBestAsrAlternative(resultItem, contextHintSet) {
+    const candidates = [];
+    for (let a = 0; a < 4; a++) {
+      const alt = resultItem && resultItem[a];
+      if (alt && typeof alt.transcript === 'string' && alt.transcript.trim()) {
+        candidates.push({
+          transcript: alt.transcript.trim(),
+          confidence: typeof alt.confidence === 'number' && alt.confidence > 0 ? alt.confidence : 0.94
+        });
+      }
+    }
+    if (!candidates.length) {
+      return { bestTranscript: '', bestConfidence: 0.94, alternatives: [] };
+    }
+    if (candidates.length === 1) {
+      return {
+        bestTranscript: candidates[0].transcript,
+        bestConfidence: candidates[0].confidence,
+        alternatives: [candidates[0].transcript]
+      };
+    }
+
+    let best = candidates[0];
+    let bestScore = -1e9;
+    const hintSet = contextHintSet instanceof Set ? contextHintSet : null;
+
+    for (let i = 0; i < candidates.length; i++) {
+      const cand = candidates[i];
+      const words = normalizeForMatch(cand.transcript).split(' ').filter(Boolean);
+      let score = cand.confidence * 10 - i * 0.25;
+      if (words.length >= 2) score += 0.4;
+      // Penalize broken single-letter noise fragments (except 'i' and 'a')
+      const strayLetters = words.filter(w => w.length === 1 && w !== 'i' && w !== 'a').length;
+      score -= strayLetters * 0.7;
+      // Reward candidates whose words fit active conversation topic / glossary
+      if (hintSet && hintSet.size > 0) {
+        let topicHits = 0;
+        for (let k = 0; k < words.length; k++) {
+          if (words[k].length >= 3 && hintSet.has(words[k])) topicHits++;
+        }
+        score += Math.min(2.4, topicHits * 0.8);
+      }
+      // Reward fluent grammatical pairs over common ASR homophone slips
+      if (/\b(?:want|going|need|have)\s+to\s+[a-z]{2,}\b/i.test(cand.transcript)) score += 0.9;
+      if (/\b(?:want|going|need|have)\s+two\s+[a-z]{2,}\b/i.test(cand.transcript)) score -= 1.2;
+      if (/\bcan you hear\b/i.test(cand.transcript)) score += 1.0;
+      if (/\bcan you here\b/i.test(cand.transcript)) score -= 1.2;
+      if (score > bestScore) {
+        bestScore = score;
+        best = cand;
+      }
+    }
+
+    return {
+      bestTranscript: best.transcript,
+      bestConfidence: best.confidence,
+      alternatives: candidates.map(c => c.transcript)
+    };
+  }
+
+  function extractUncommittedTail(rawTranscript, committedText) {
+    const rawWords = normalizeText(rawTranscript).split(' ').filter(Boolean);
+    const commWords = normalizeText(committedText).split(' ').filter(Boolean);
+    if (!commWords.length) return rawWords.join(' ');
+    if (rawWords.length <= commWords.length) return '';
+
+    let matched = 0;
+    for (let i = 0; i < commWords.length; i++) {
+      if (normalizeForMatch(rawWords[i]) === normalizeForMatch(commWords[i])) {
+        matched++;
+      }
+    }
+    if (matched / commWords.length >= 0.65) {
+      return rawWords.slice(commWords.length).join(' ');
+    }
+    // Try sliding match for last 2 committed anchor words in case ASR revised an earlier word
+    if (commWords.length >= 2) {
+      const a1 = normalizeForMatch(commWords[commWords.length - 2]);
+      const a2 = normalizeForMatch(commWords[commWords.length - 1]);
+      for (let j = Math.max(0, commWords.length - 3); j < rawWords.length - 1; j++) {
+        if (normalizeForMatch(rawWords[j]) === a1 && normalizeForMatch(rawWords[j + 1]) === a2) {
+          return rawWords.slice(j + 2).join(' ');
+        }
+      }
+    }
+    return rawWords.slice(commWords.length).join(' ');
+  }
+
+  function findNaturalClauseSplit(words) {
+    if (!Array.isArray(words) || words.length < 11) return -1;
+    const maxScan = Math.min(words.length - 3, 14);
+    for (let i = 4; i <= maxScan; i++) {
+      if (/[,.;:?!…]$/.test(words[i])) return i + 1;
+    }
+    for (let i = 6; i <= maxScan; i++) {
+      const cleanWord = normalizeForMatch(words[i]);
+      if (CLAUSE_CONNECTORS.has(cleanWord)) return i;
+    }
+    if (words.length >= 16) {
+      for (let i = 8; i <= Math.min(words.length - 3, 14); i++) {
+        if (SUBJECT_BOUNDARY_WORDS.has(normalizeForMatch(words[i]))) return i;
+      }
+      return 13;
+    }
+    return -1;
+  }
 
   function createSpeechListener(options = {}) {
     const Ctor = getSpeechRecognitionCtor();
     let direction = options.direction || 'auto';
     let autoLangHint = options.initialAutoLang === 'vi' ? 'vi-VN' : 'en-US';
     let voiceFocus = options.voiceFocus !== false;
+    let liveSegmenter = options.liveSegmenter !== false;
+    let contextHintSet = new Set();
     let active = false;
     let pausedForEcho = false;
     let fatalError = false;
     let recognition = null;
     let restartTimer = null;
     let echoResumeTimer = null;
+    let interimCommitTimer = null;
+    const committedByIndex = new Map();
+    let lastClauseCommitAt = 0;
     let consecutiveFastRestarts = 0;
     let gotResultInTurn = false;
     let dominantLang = null;
     let dominantStreak = 0;
     let lastAcceptedAt = 0;
     const MAX_CONSECUTIVE_RESTARTS = 6;
+    const INTERIM_PAUSE_MS = 960;
 
     function resolveRecognitionLang() {
       if (direction === 'en-vi') return 'en-US';
@@ -1701,6 +1998,10 @@
         clearTimeout(echoResumeTimer);
         echoResumeTimer = null;
       }
+      if (interimCommitTimer) {
+        clearTimeout(interimCommitTimer);
+        interimCommitTimer = null;
+      }
     }
 
     function emitStatus(status, detail) {
@@ -1709,14 +2010,51 @@
       }
     }
 
+    function emitAcceptedFinal(rawText, langHint, confidence, alternatives) {
+      if (!active || pausedForEcho || typeof options.onFinal !== 'function') return;
+      const cleanedFinal = predictContextualWords(rawText, langHint);
+      if (!cleanedFinal) return;
+      if (voiceFocus) {
+        const normWords = normalizeForMatch(cleanedFinal).split(' ').filter(Boolean);
+        if (confidence > 0 && confidence < 0.5) {
+          return;
+        }
+        if (normWords.length <= 1 && FILLER_NOISE_RE.test(normWords[0] || '') && confidence < 0.85) {
+          return;
+        }
+        const detected = detectLanguage(cleanedFinal);
+        const nowMs = Date.now();
+        if (
+          dominantStreak >= 2 &&
+          dominantLang &&
+          nowMs - lastAcceptedAt < 10000 &&
+          detected !== dominantLang &&
+          normWords.length <= 1 &&
+          confidence < 0.68
+        ) {
+          return;
+        }
+        if (detected === dominantLang && nowMs - lastAcceptedAt < 15000) {
+          dominantStreak++;
+        } else {
+          dominantLang = detected;
+          dominantStreak = 1;
+        }
+        lastAcceptedAt = nowMs;
+      }
+      lastClauseCommitAt = Date.now();
+      options.onFinal(cleanedFinal, langHint, confidence, alternatives);
+    }
+
     function spawnRecognition() {
       if (!Ctor || !active || pausedForEcho || fatalError) return;
       gotResultInTurn = false;
+      committedByIndex.clear();
       try {
         recognition = new Ctor();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.maxAlternatives = 1;
+        recognition.maxAlternatives = 4;
         recognition.lang = resolveRecognitionLang();
 
         recognition.onstart = () => {
@@ -1725,21 +2063,40 @@
 
         recognition.onresult = event => {
           if (pausedForEcho || !active) return;
+          if (interimCommitTimer) {
+            clearTimeout(interimCommitTimer);
+            interimCommitTimer = null;
+          }
           let interimTranscript = '';
           let finalTranscript = '';
           let bestConfidence = 0.94;
+          let latestAlternatives = [];
+          let latestInterimIndex = -1;
+          let latestUncommittedInterim = '';
+          let latestInterimAlts = [];
 
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const res = event.results[i];
             if (!res || !res[0]) continue;
-            const transcript = res[0].transcript || '';
-            if (typeof res[0].confidence === 'number' && res[0].confidence > 0) {
-              bestConfidence = res[0].confidence;
-            }
+            const picked = pickBestAsrAlternative(res, contextHintSet);
+            const rawPart = picked.bestTranscript;
+            if (!rawPart) continue;
+            bestConfidence = picked.bestConfidence;
+
+            const alreadyCommitted = committedByIndex.get(i) || '';
+            const uncommitted = extractUncommittedTail(rawPart, alreadyCommitted);
+
             if (res.isFinal) {
-              finalTranscript += transcript;
-            } else {
-              interimTranscript += transcript;
+              committedByIndex.delete(i);
+              if (uncommitted) {
+                finalTranscript = finalTranscript ? `${finalTranscript} ${uncommitted}` : uncommitted;
+                latestAlternatives = picked.alternatives;
+              }
+            } else if (uncommitted) {
+              interimTranscript = interimTranscript ? `${interimTranscript} ${uncommitted}` : uncommitted;
+              latestInterimIndex = i;
+              latestUncommittedInterim = uncommitted;
+              latestInterimAlts = picked.alternatives;
             }
           }
 
@@ -1751,37 +2108,36 @@
           if (interimTranscript.trim() && typeof options.onInterim === 'function') {
             options.onInterim(interimTranscript.trim(), currentLangHint);
           }
-          if (finalTranscript.trim() && typeof options.onFinal === 'function') {
-            const cleanedFinal = finalTranscript.trim();
-            if (voiceFocus) {
-              const normWords = normalizeForMatch(cleanedFinal).split(' ').filter(Boolean);
-              if (bestConfidence > 0 && bestConfidence < 0.5) {
-                return;
+          if (finalTranscript.trim()) {
+            emitAcceptedFinal(finalTranscript.trim(), currentLangHint, bestConfidence, latestAlternatives);
+          } else if (liveSegmenter && latestInterimIndex >= 0 && latestUncommittedInterim) {
+            let uWords = latestUncommittedInterim.split(/\s+/).filter(Boolean);
+            // Continuous non-stop speaker: split cleanly at natural clause boundary without waiting 20s
+            if (uWords.length >= 11 && Date.now() - lastClauseCommitAt >= 850) {
+              const splitIdx = findNaturalClauseSplit(uWords);
+              if (splitIdx > 0) {
+                const clause = uWords.slice(0, splitIdx).join(' ');
+                const prevComm = committedByIndex.get(latestInterimIndex) || '';
+                committedByIndex.set(latestInterimIndex, prevComm ? `${prevComm} ${clause}` : clause);
+                emitAcceptedFinal(clause, currentLangHint, bestConfidence, latestInterimAlts);
+                uWords = uWords.slice(splitIdx);
               }
-              if (normWords.length <= 1 && FILLER_NOISE_RE.test(normWords[0] || '') && bestConfidence < 0.85) {
-                return;
-              }
-              const detected = detectLanguage(cleanedFinal);
-              const nowMs = Date.now();
-              if (
-                dominantStreak >= 2 &&
-                dominantLang &&
-                nowMs - lastAcceptedAt < 10000 &&
-                detected !== dominantLang &&
-                normWords.length <= 1 &&
-                bestConfidence < 0.68
-              ) {
-                return;
-              }
-              if (detected === dominantLang && nowMs - lastAcceptedAt < 15000) {
-                dominantStreak++;
-              } else {
-                dominantLang = detected;
-                dominantStreak = 1;
-              }
-              lastAcceptedAt = nowMs;
             }
-            options.onFinal(cleanedFinal, currentLangHint, bestConfidence);
+            // ~1-second pause commit for meaningful complete clauses (>= 4 words)
+            if (uWords.length >= 4) {
+              const snapshotClause = uWords.join(' ').trim();
+              const snapshotIdx = latestInterimIndex;
+              const snapshotConf = bestConfidence;
+              const snapshotAlts = latestInterimAlts;
+              const pauseWaitMs = DANGLING_TAIL_RE.test(snapshotClause) ? 1320 : INTERIM_PAUSE_MS;
+              interimCommitTimer = setTimeout(() => {
+                interimCommitTimer = null;
+                if (!active || pausedForEcho || fatalError) return;
+                const prevComm = committedByIndex.get(snapshotIdx) || '';
+                committedByIndex.set(snapshotIdx, prevComm ? `${prevComm} ${snapshotClause}` : snapshotClause);
+                emitAcceptedFinal(snapshotClause, currentLangHint, snapshotConf, snapshotAlts);
+              }, pauseWaitMs);
+            }
           }
         };
 
@@ -1891,6 +2247,7 @@
         active = false;
         pausedForEcho = false;
         clearTimers();
+        committedByIndex.clear();
         if (recognition) {
           try {
             recognition.onend = null;
@@ -1922,6 +2279,21 @@
           dominantStreak = 0;
         }
       },
+      setLiveSegmenter(enabled) {
+        liveSegmenter = enabled !== false;
+        if (!liveSegmenter && interimCommitTimer) {
+          clearTimeout(interimCommitTimer);
+          interimCommitTimer = null;
+        }
+      },
+      setContextHints(wordsArray) {
+        contextHintSet = new Set(
+          (Array.isArray(wordsArray) ? wordsArray : [])
+            .map(w => normalizeForMatch(w))
+            .filter(w => w.length >= 3)
+            .slice(0, 80)
+        );
+      },
       pauseForEcho() {
         if (!active || pausedForEcho) return;
         pausedForEcho = true;
@@ -1950,16 +2322,21 @@
     };
   }
 
-  // Real Expressive Neural TTS (/api/tts + WebAudio EQ) & Locked-Voice SpeechSynthesis fallback
+  // Real Expressive Neural TTS (/api/tts + WebAudio EQ), 4-Stage Phonetic Anti-Echo & Acoustic Separation
   const ttsQueue = [];
   let ttsSpeaking = false;
   let cachedVoices = [];
   let lockedVoiceCache = new Map();
   let preferredVoiceGender = 'female';
   let neuralVoiceEnabled = true;
+  let maxSeparationEnabled = true;
+  let speakerOutputMode = false;
+  let selectedOutputDeviceId = '';
   let activeWebAudioSource = null;
+  let activeTtsGainNode = null;
   let activeTtsAbort = null;
   let ttsRunToken = 0;
+  let separationMonitor = null;
   const neuralAudioBufferCache = new Map();
   const recentSpokenTts = [];
 
@@ -1975,11 +2352,95 @@
     neuralVoiceEnabled = enabled !== false;
   }
 
+  function setMaxSeparationEnabled(enabled) {
+    maxSeparationEnabled = enabled !== false;
+  }
+
+  function setOutputRouting({ deviceId = '', isSpeaker = false } = {}) {
+    selectedOutputDeviceId = String(deviceId || '');
+    speakerOutputMode = Boolean(isSpeaker);
+    if (
+      sharedAudioContext &&
+      typeof sharedAudioContext.setSinkId === 'function' &&
+      selectedOutputDeviceId &&
+      !selectedOutputDeviceId.startsWith('fallback-') &&
+      !speakerOutputMode
+    ) {
+      try {
+        sharedAudioContext.setSinkId(selectedOutputDeviceId).catch(() => {});
+      } catch {
+        // Ignore unsupported setSinkId
+      }
+    }
+  }
+
+  function stripDiacritics(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D');
+  }
+
+  function toPhoneticSkeleton(str) {
+    return stripDiacritics(normalizeForMatch(str))
+      .toLowerCase()
+      .replace(/ph/g, 'f')
+      .replace(/th/g, 't')
+      .replace(/kh/g, 'k')
+      .replace(/gh/g, 'g')
+      .replace(/nh/g, 'n')
+      .replace(/ng/g, 'n')
+      .replace(/tr/g, 'ch')
+      .replace(/gi/g, 'z')
+      .replace(/qu/g, 'kw')
+      .replace(/ck/g, 'k')
+      .replace(/[^a-z0-9]/g, '')
+      .replace(/(.)\1+/g, '$1');
+  }
+
+  function buildTrigrams(s) {
+    const set = new Set();
+    for (let i = 0; i <= s.length - 3; i++) {
+      set.add(s.slice(i, i + 3));
+    }
+    return set;
+  }
+
+  function diceSets(setA, setB) {
+    if (!setA.size || !setB.size) return 0;
+    let inter = 0;
+    setA.forEach(g => {
+      if (setB.has(g)) inter++;
+    });
+    return (2 * inter) / (setA.size + setB.size);
+  }
+
+  function trigramSimilarity(a, b) {
+    if (!a || !b || a.length < 5 || b.length < 5) return 0;
+    const shortS = a.length <= b.length ? a : b;
+    const longS = a.length <= b.length ? b : a;
+    const shortGrams = buildTrigrams(shortS);
+    if (longS.length <= shortS.length + 10) {
+      return diceSets(shortGrams, buildTrigrams(longS));
+    }
+    const winLen = shortS.length + 4;
+    let best = 0;
+    for (let start = 0; start <= longS.length - winLen; start += 3) {
+      const score = diceSets(shortGrams, buildTrigrams(longS.slice(start, start + winLen)));
+      if (score > best) best = score;
+    }
+    return best;
+  }
+
   function recordTtsOutput(text, active) {
     const norm = normalizeForMatch(text);
     if (!norm || norm.length < 3) return;
     const now = Date.now();
+    const asciiNorm = stripDiacritics(norm);
+    const skeleton = toPhoneticSkeleton(norm);
     const tokens = norm.split(' ').filter(Boolean);
+    const asciiTokens = asciiNorm.split(' ').filter(Boolean);
     const existing = recentSpokenTts.find(item => item.norm === norm);
     if (existing) {
       existing.active = Boolean(active);
@@ -1987,7 +2448,10 @@
     } else {
       recentSpokenTts.unshift({
         norm,
+        asciiNorm,
+        skeleton,
         tokens,
+        asciiTokens,
         active: Boolean(active),
         endedAt: active ? 0 : now
       });
@@ -1995,37 +2459,199 @@
     }
   }
 
-  function isLikelyTtsEcho(transcript) {
+  function isLikelyTtsEcho(transcript, meta = {}) {
     const norm = normalizeForMatch(transcript);
     if (!norm || norm.length < 3) return false;
     const now = Date.now();
 
     for (let i = recentSpokenTts.length - 1; i >= 0; i--) {
-      if (!recentSpokenTts[i].active && now - recentSpokenTts[i].endedAt > 4800) {
+      if (!recentSpokenTts[i].active && now - recentSpokenTts[i].endedAt > 5500) {
         recentSpokenTts.splice(i, 1);
       }
     }
+
+    const asciiNorm = stripDiacritics(norm);
+    const skeleton = toPhoneticSkeleton(norm);
+    const transTokens = norm.split(' ').filter(Boolean);
+    const transAsciiTokens = asciiNorm.split(' ').filter(Boolean);
+    const useMaxSep = meta && typeof meta.maxSeparation === 'boolean' ? meta.maxSeparation : maxSeparationEnabled;
+
+    // Stage 4: Active loudspeaker low-confidence noise gate
+    if (
+      ttsSpeaking &&
+      useMaxSep &&
+      meta &&
+      typeof meta.confidence === 'number' &&
+      meta.confidence > 0 &&
+      meta.confidence < 0.62 &&
+      transTokens.length <= 2
+    ) {
+      return true;
+    }
+
     if (!recentSpokenTts.length) return false;
 
-    const transTokens = norm.split(' ').filter(Boolean);
     for (let i = 0; i < recentSpokenTts.length; i++) {
       const entry = recentSpokenTts[i];
-      if (norm === entry.norm) return true;
-      if (norm.length >= 10 && (entry.norm.includes(norm) || norm.includes(entry.norm))) {
+      // Stage 1: Exact / substring match (accented OR diacritic-stripped ASCII)
+      if (norm === entry.norm || asciiNorm === entry.asciiNorm) return true;
+      if (
+        asciiNorm.length >= 9 &&
+        (entry.asciiNorm.includes(asciiNorm) || asciiNorm.includes(entry.asciiNorm))
+      ) {
         return true;
       }
-      if (transTokens.length >= 3 && entry.tokens.length >= 2) {
-        const entrySet = new Set(entry.tokens);
-        let matches = 0;
+
+      // Stage 2: Token & ASCII-token overlap
+      const minToks = entry.active ? 2 : 3;
+      if (transTokens.length >= minToks && entry.tokens.length >= 2) {
+        const entryAccSet = new Set(entry.tokens);
+        const entryAscSet = new Set(entry.asciiTokens);
+        let accMatches = 0;
+        let ascMatches = 0;
         for (let k = 0; k < transTokens.length; k++) {
-          if (entrySet.has(transTokens[k])) matches++;
+          if (entryAccSet.has(transTokens[k])) accMatches++;
         }
-        if (matches / transTokens.length >= 0.7) {
+        for (let k = 0; k < transAsciiTokens.length; k++) {
+          if (entryAscSet.has(transAsciiTokens[k])) ascMatches++;
+        }
+        const ratio = Math.max(accMatches / transTokens.length, ascMatches / Math.max(1, transAsciiTokens.length));
+        if (ratio >= (entry.active ? 0.55 : 0.68)) {
           return true;
+        }
+      }
+
+      // Stage 3: Cross-language phonetic skeleton 3-gram similarity (catches EN ASR hearing VI speaker bleed)
+      if (useMaxSep && skeleton.length >= 7 && entry.skeleton.length >= 7) {
+        const inRecentTail = entry.active || now - entry.endedAt <= 3200;
+        if (inRecentTail) {
+          const sim = trigramSimilarity(skeleton, entry.skeleton);
+          if (sim >= (entry.active ? 0.6 : 0.72)) {
+            return true;
+          }
         }
       }
     }
     return false;
+  }
+
+  async function startAcousticSeparation() {
+    if (!maxSeparationEnabled) return { active: false };
+    if (separationMonitor) return { active: true };
+    const ctx = ensureSharedAudioContext();
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    if (
+      !ctx ||
+      typeof ctx.createMediaStreamSource !== 'function' ||
+      typeof ctx.createAnalyser !== 'function' ||
+      typeof ctx.createGain !== 'function' ||
+      !nav ||
+      !nav.mediaDevices ||
+      typeof nav.mediaDevices.getUserMedia !== 'function'
+    ) {
+      return { active: false };
+    }
+
+    let stream = null;
+    try {
+      try {
+        stream = await nav.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false,
+            voiceIsolation: true,
+            channelCount: 1
+          }
+        });
+      } catch {
+        stream = await nav.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false
+          }
+        });
+      }
+      const sourceNode = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      if (typeof ctx.createBiquadFilter === 'function') {
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 120;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 3600;
+        sourceNode.connect(hp);
+        hp.connect(lp);
+        lp.connect(analyser);
+      } else {
+        sourceNode.connect(analyser);
+      }
+      separationMonitor = {
+        stream,
+        sourceNode,
+        analyser,
+        timeData: typeof Uint8Array !== 'undefined' ? new Uint8Array(analyser.fftSize) : null
+      };
+      return { active: true };
+    } catch {
+      if (stream && typeof stream.getTracks === 'function') {
+        stream.getTracks().forEach(t => {
+          try {
+            t.stop();
+          } catch {
+            // ignore
+          }
+        });
+      }
+      return { active: false };
+    }
+  }
+
+  function stopAcousticSeparation() {
+    if (!separationMonitor) return;
+    const mon = separationMonitor;
+    separationMonitor = null;
+    try {
+      if (mon.sourceNode && typeof mon.sourceNode.disconnect === 'function') mon.sourceNode.disconnect();
+    } catch {
+      // ignore
+    }
+    try {
+      if (mon.stream && typeof mon.stream.getTracks === 'function') {
+        mon.stream.getTracks().forEach(t => t.stop());
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  function sampleMicVoiceEnergy() {
+    if (!separationMonitor || !separationMonitor.analyser || !separationMonitor.timeData) return 0;
+    try {
+      const buf = separationMonitor.timeData;
+      separationMonitor.analyser.getByteTimeDomainData(buf);
+      let sumSq = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const v = (buf[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / buf.length);
+      // Dynamically micro-duck TTS volume when primary human voice is actively talking loudly
+      if (activeTtsGainNode && sharedAudioContext && maxSeparationEnabled) {
+        const targetGain = rms > 0.035 ? 0.72 : 1.0;
+        if (typeof activeTtsGainNode.gain.setTargetAtTime === 'function') {
+          activeTtsGainNode.gain.setTargetAtTime(targetGain, sharedAudioContext.currentTime || 0, 0.08);
+        } else {
+          activeTtsGainNode.gain.value = targetGain;
+        }
+      }
+      return rms;
+    } catch {
+      return 0;
+    }
   }
 
   function isSpeechSynthesisSupported() {
@@ -2299,19 +2925,28 @@
         : Math.max(0.85, Math.min(1.38, effectiveRate * (ttsQueue.length >= 2 ? 1.06 : 1.0)));
       source.playbackRate.value = playRate;
 
-      // Subtle warm headphone mastering chain (clear articulation, zero rumble)
-      if (typeof ctx.createBiquadFilter === 'function') {
+      // Anti-chassis-bleed acoustic separation & warm headphone mastering chain
+      let gainNode = null;
+      if (typeof ctx.createBiquadFilter === 'function' && typeof ctx.createGain === 'function') {
         const highpass = ctx.createBiquadFilter();
         highpass.type = 'highpass';
-        highpass.frequency.value = 85;
+        highpass.frequency.value = maxSeparationEnabled && speakerOutputMode ? 190 : 90;
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = 'lowpass';
+        lowpass.frequency.value = maxSeparationEnabled && speakerOutputMode ? 6200 : 11000;
         const presence = ctx.createBiquadFilter();
         presence.type = 'peaking';
-        presence.frequency.value = 2800;
+        presence.frequency.value = 2750;
         presence.Q.value = 1.0;
-        presence.gain.value = 2.0;
+        presence.gain.value = 2.2;
+        gainNode = ctx.createGain();
+        gainNode.gain.value = 1.0;
+        activeTtsGainNode = gainNode;
         source.connect(highpass);
-        highpass.connect(presence);
-        presence.connect(ctx.destination);
+        highpass.connect(lowpass);
+        lowpass.connect(presence);
+        presence.connect(gainNode);
+        gainNode.connect(ctx.destination);
       } else {
         source.connect(ctx.destination);
       }
@@ -2322,6 +2957,7 @@
         if (finished) return;
         finished = true;
         if (activeWebAudioSource === source) activeWebAudioSource = null;
+        if (activeTtsGainNode === gainNode) activeTtsGainNode = null;
         recordTtsOutput(job.text, false);
         if (myRunToken !== ttsRunToken) return;
         ttsSpeaking = false;
@@ -2848,10 +3484,16 @@
     stopSpeaking,
     getTtsQueueLength,
     enhanceProsodyText,
+    predictContextualWords,
     isLikelyTtsEcho,
     unlockAudioForSession,
     setVoicePersona,
     setNeuralVoiceEnabled,
+    setMaxSeparationEnabled,
+    setOutputRouting,
+    startAcousticSeparation,
+    stopAcousticSeparation,
+    sampleMicVoiceEnergy,
     queryAllDevicePermissions,
     attachPermissionListeners,
     enumerateAudioDevices,

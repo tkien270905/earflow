@@ -7,7 +7,7 @@
     return;
   }
 
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.4.0';
   const WELCOME_SPEECH_TEXT = 'Chào mừng đến EarFlow, ứng dụng phiên dịch cho người Việt.';
 
   const AI_PROVIDERS = {
@@ -58,13 +58,16 @@
     ttsSpeed: 'auto',
     outputDevice: 'AirPods Pro',
     outputDetail: 'Bluetooth · Connected',
+    outputDeviceId: '',
     inputMode: Engine.isSpeechRecognitionSupported() ? 'mic' : 'demo',
     activeMode: 'Conversation',
     saveHistory: true,
     welcomeVoice: true,
     voiceFocus: true,
     neuralVoice: true,
-    voiceGender: 'female'
+    voiceGender: 'female',
+    maxSeparation: true,
+    fast1sSegment: true
   };
 
   const FALLBACK_DEVICES = [
@@ -318,6 +321,15 @@
           if (parsed.voiceGender === 'female' || parsed.voiceGender === 'male') {
             merged.voiceGender = parsed.voiceGender;
           }
+          if (typeof parsed.maxSeparation === 'boolean') {
+            merged.maxSeparation = parsed.maxSeparation;
+          }
+          if (typeof parsed.fast1sSegment === 'boolean') {
+            merged.fast1sSegment = parsed.fast1sSegment;
+          }
+          if (typeof parsed.outputDeviceId === 'string') {
+            merged.outputDeviceId = parsed.outputDeviceId;
+          }
         }
       } catch {
         // Use defaults
@@ -411,6 +423,9 @@
   let fragmentBufferLang = 'auto';
   let fragmentBufferConf = 0.94;
   let fragmentCoalesceTimer = null;
+  let interimPreviewTimer = null;
+  let interimPreviewSeq = 0;
+  let lastPreviewSource = '';
   let pendingInstallUrl = '';
   let updateSnoozedThisSession = false;
   let latestRemoteUpdate = null;
@@ -617,6 +632,12 @@
     $('voiceFocusChip').classList.toggle('active', focusOn);
     $('voiceFocusLabel').textContent = focusOn ? 'Tập trung 1 giọng' : 'Nghe mọi giọng';
 
+    const maxSepOn = prefs.maxSeparation !== false;
+    $('maxSepChip').classList.toggle('active', maxSepOn);
+    $('maxSepLabel').textContent = maxSepOn ? 'Tách Loa/Mic tối đa' : 'Tách Loa/Mic cơ bản';
+    $('maxSeparationToggle').checked = maxSepOn;
+    $('fast1sSegmentToggle').checked = prefs.fast1sSegment !== false;
+
     document.querySelectorAll('#voiceGenderPills .speed-pill').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.voiceGender === (prefs.voiceGender || 'female'));
     });
@@ -626,6 +647,15 @@
     }
     if (typeof Engine.setNeuralVoiceEnabled === 'function') {
       Engine.setNeuralVoiceEnabled(prefs.neuralVoice !== false);
+    }
+    if (typeof Engine.setMaxSeparationEnabled === 'function') {
+      Engine.setMaxSeparationEnabled(maxSepOn);
+    }
+    if (typeof Engine.setOutputRouting === 'function') {
+      Engine.setOutputRouting({
+        deviceId: prefs.outputDeviceId || '',
+        isSpeaker: Engine.isSpeakerOutput(prefs.outputDevice)
+      });
     }
 
     $('liveDisclaimer').textContent =
@@ -948,7 +978,7 @@
   }
 
   // ===== Core Utterance Pipeline (Concurrent Zero-Drop Full-Duplex) =====
-  async function processUtterance({ text, langHint = 'auto', confidence = 0.96, recogMs = 180 }) {
+  async function processUtterance({ text, langHint = 'auto', confidence = 0.96, recogMs = 180, alternatives = [] }) {
     const clean = String(text || '').trim();
     if (!clean) return;
 
@@ -985,7 +1015,8 @@
       aiConfig: aiState,
       vocabList: getMergedVocab(),
       mode: prefs.activeMode,
-      recentContext
+      recentContext,
+      asrAlternatives: Array.isArray(alternatives) ? alternatives : []
     });
 
     if (!running || mySessionToken !== sessionToken) return;
@@ -1057,6 +1088,7 @@
     if (liveFeedItems.length > 5) liveFeedItems.length = 5;
     renderLiveFeed();
     renderSessionGlossary(result.glossaryHits);
+    syncSpeechContextHints();
 
     if (!result.error && mySeq >= latestSpokenSeq - 1) {
       latestSpokenSeq = Math.max(latestSpokenSeq, mySeq);
@@ -1074,7 +1106,17 @@
     $('sessionTime').textContent = formatTimeMMSS(elapsedSeconds);
   }
 
+  function clearInterimPreview() {
+    if (interimPreviewTimer) {
+      clearTimeout(interimPreviewTimer);
+      interimPreviewTimer = null;
+    }
+    interimPreviewSeq++;
+    lastPreviewSource = '';
+  }
+
   function clearFragmentBuffer() {
+    clearInterimPreview();
     if (fragmentCoalesceTimer) {
       clearTimeout(fragmentCoalesceTimer);
       fragmentCoalesceTimer = null;
@@ -1082,6 +1124,26 @@
     fragmentBufferText = '';
     fragmentBufferLang = 'auto';
     fragmentBufferConf = 0.94;
+  }
+
+  function syncSpeechContextHints() {
+    if (!speechListener || typeof speechListener.setContextHints !== 'function') return;
+    const words = [];
+    liveFeedItems.slice(0, 4).forEach(item => {
+      String(item.source || '')
+        .split(/\s+/)
+        .forEach(w => {
+          if (w.length >= 3) words.push(w);
+        });
+    });
+    sessionGlossaryMap.forEach(entry => {
+      if (entry && entry.en) {
+        entry.en.split(/\s+/).forEach(w => {
+          if (w.length >= 3) words.push(w);
+        });
+      }
+    });
+    speechListener.setContextHints(words);
   }
 
   function flushFragmentBuffer() {
@@ -1112,6 +1174,9 @@
     if (speechListener) {
       speechListener.stop();
       speechListener = null;
+    }
+    if (typeof Engine.stopAcousticSeparation === 'function') {
+      Engine.stopAcousticSeparation();
     }
   }
 
@@ -1147,6 +1212,7 @@
     speechListener = Engine.createSpeechListener({
       direction: prefs.direction,
       voiceFocus: prefs.voiceFocus !== false,
+      liveSegmenter: prefs.fast1sSegment !== false,
       onInterim(interimText, langHint) {
         if (!running) return;
         $('sourceText').textContent = `${interimText}…`;
@@ -1154,9 +1220,58 @@
         $('sourceFlag').classList.toggle('vi', langHint === 'vi');
         $('sourceClarity').textContent = '🎙 Đang nhận dạng...';
         updatePipelineStep('pipeRecog', 'active', 'live', `${langHint.toUpperCase()} · interim`);
+        if (typeof Engine.sampleMicVoiceEnergy === 'function') {
+          Engine.sampleMicVoiceEnergy();
+        }
+        // Live non-speaking predictive clause preview while user is mid-sentence (>= 5 words)
+        const trimmedInterim = String(interimText || '').trim();
+        const wordCount = trimmedInterim.split(/\s+/).filter(Boolean).length;
+        if (prefs.fast1sSegment !== false && wordCount >= 5 && trimmedInterim !== lastPreviewSource) {
+          lastPreviewSource = trimmedInterim;
+          if (interimPreviewTimer) clearTimeout(interimPreviewTimer);
+          const myPrevSeq = ++interimPreviewSeq;
+          const seqAtStart = processSeq;
+          const mySessTok = sessionToken;
+          interimPreviewTimer = setTimeout(async () => {
+            interimPreviewTimer = null;
+            if (!running || mySessTok !== sessionToken || myPrevSeq !== interimPreviewSeq || processSeq !== seqAtStart) {
+              return;
+            }
+            const forcedSource =
+              prefs.direction === 'en-vi' ? 'en' : prefs.direction === 'vi-en' ? 'vi' : 'auto';
+            const detected = forcedSource === 'auto' ? Engine.detectLanguage(trimmedInterim) : forcedSource;
+            const tgt = detected === 'en' ? 'vi' : 'en';
+            const recentContext = liveFeedItems
+              .slice(0, 2)
+              .reverse()
+              .map(it => ({ source: it.source, translation: it.translation }));
+            const previewRes = await Engine.translateSegment({
+              text: trimmedInterim,
+              sourceLang: forcedSource,
+              targetLang: tgt,
+              aiConfig: { connected: false },
+              vocabList: getMergedVocab(),
+              mode: prefs.activeMode,
+              recentContext
+            });
+            if (
+              !running ||
+              mySessTok !== sessionToken ||
+              myPrevSeq !== interimPreviewSeq ||
+              processSeq !== seqAtStart ||
+              !previewRes ||
+              !previewRes.translatedText
+            ) {
+              return;
+            }
+            $('translationText').textContent = `${previewRes.translatedText}…`;
+            $('translationTime').textContent = '⚡ Đang dự đoán nghĩa cả câu...';
+          }, 420);
+        }
       },
-      onFinal(finalText, langHint, confidence) {
+      onFinal(finalText, langHint, confidence, alternatives) {
         if (!running) return;
+        clearInterimPreview();
         const normalizedFinal = String(finalText || '').normalize('NFC').toLowerCase();
         if (
           Date.now() - sessionStartedAtMs < 6500 &&
@@ -1166,8 +1281,14 @@
         ) {
           return;
         }
-        // Full-Duplex software anti-echo: ignore TTS self-bleed without ever pausing the mic
-        if (typeof Engine.isLikelyTtsEcho === 'function' && Engine.isLikelyTtsEcho(finalText)) {
+        // Full-Duplex 4-stage phonetic & cross-language anti-echo: filter TTS bleed without pausing mic
+        if (
+          typeof Engine.isLikelyTtsEcho === 'function' &&
+          Engine.isLikelyTtsEcho(finalText, {
+            confidence: confidence || 0.94,
+            maxSeparation: prefs.maxSeparation !== false
+          })
+        ) {
           return;
         }
 
@@ -1193,7 +1314,8 @@
           text: combinedText,
           langHint,
           confidence: confidence || 0.94,
-          recogMs: 220
+          recogMs: 220,
+          alternatives: Array.isArray(alternatives) ? alternatives : []
         });
       },
       onStatus(status, detail) {
@@ -1295,6 +1417,10 @@
       if (!running || mySessionToken !== sessionToken) return;
       stopCaptureDrivers();
       startMicCapture();
+      syncSpeechContextHints();
+      if (prefs.maxSeparation !== false && typeof Engine.startAcousticSeparation === 'function') {
+        Engine.startAcousticSeparation().catch(() => {});
+      }
     } else {
       Engine.acquireWakeLock().then(() => refreshPermissionsAndDevices()).catch(() => {});
       runDemoStep();
@@ -2004,6 +2130,7 @@
     const remoteVer = remoteInfo && typeof remoteInfo.version === 'string' ? remoteInfo.version.trim() : '';
     const isNewer = Boolean(remoteVer && compareSemver(remoteVer, APP_VERSION) > 0);
     const hasUpdate = isNewer || Boolean(hasWaitingSw);
+    const topBtn = $('topUpdateBtn');
 
     if (hasUpdate) {
       latestRemoteUpdate = {
@@ -2015,6 +2142,12 @@
       $('appVersionText').textContent = isNewer
         ? `EarFlow v${APP_VERSION} → Đã có bản mới v${remoteVer}`
         : `EarFlow v${APP_VERSION} → Có bản cập nhật sẵn sàng`;
+
+      if (topBtn) {
+        topBtn.classList.add('has-update');
+        topBtn.textContent = isNewer ? `⚡ Cập nhật v${remoteVer}` : '⚡ Cập nhật ngay';
+        topBtn.title = latestRemoteUpdate.notes;
+      }
 
       if (!updateSnoozedThisSession) {
         $('updateBannerTitle').textContent = isNewer
@@ -2029,7 +2162,25 @@
       latestRemoteUpdate = null;
       $('appVersionText').textContent = `EarFlow v${APP_VERSION} · Đã ở bản mới nhất`;
       $('updateBanner').classList.add('hidden');
+      if (topBtn) {
+        topBtn.classList.remove('has-update');
+        topBtn.textContent = `↻ v${APP_VERSION}`;
+        topBtn.title = `EarFlow v${APP_VERSION} (bản mới nhất) · Bấm để kiểm tra cập nhật`;
+      }
     }
+  }
+
+  function checkPostUpdateArrival() {
+    const updatedVer = getQueryParam('updated');
+    if (!updatedVer) return;
+    const cleanPath = (window.location && window.location.pathname) || '/';
+    if (window.history && typeof window.history.replaceState === 'function') {
+      window.history.replaceState({}, '', cleanPath);
+    }
+    $('postUpdateTitle').textContent = `✓ Đã cập nhật thành công lên EarFlow v${APP_VERSION}!`;
+    $('postUpdateNotes').textContent =
+      'Đang chạy bản mới nhất: dự đoán từ đúng ngữ cảnh, dịch nhanh 1 giây & tách biệt tối đa Loa/Mic.';
+    $('postUpdateBanner').classList.remove('hidden');
   }
 
   async function checkForAppUpdate({ manual = false } = {}) {
@@ -2042,7 +2193,7 @@
     }
 
     const now = Date.now();
-    if (!manual && lastUpdateCheckAt && now - lastUpdateCheckAt < 45000) {
+    if (!manual && lastUpdateCheckAt && now - lastUpdateCheckAt < 15000) {
       return;
     }
     lastUpdateCheckAt = now;
@@ -2307,10 +2458,20 @@
   });
 
   $('applyUpdateBtn').addEventListener('click', applyInstantUpdate);
+  $('topUpdateBtn').addEventListener('click', () => {
+    if (latestRemoteUpdate) {
+      applyInstantUpdate();
+    } else {
+      checkForAppUpdate({ manual: true });
+    }
+  });
+  $('closePostUpdateBtn').addEventListener('click', () => {
+    $('postUpdateBanner').classList.add('hidden');
+  });
   $('laterUpdateBtn').addEventListener('click', () => {
     updateSnoozedThisSession = true;
     $('updateBanner').classList.add('hidden');
-    toast('Đã tạm ẩn thông báo · Sẽ nhắc lại lần mở app sau hoặc trong Settings');
+    toast('Đã tạm ẩn thông báo · Bấm nút cập nhật ở góc trên bất cứ lúc nào');
   });
   $('checkUpdateManualBtn').addEventListener('click', () => {
     checkForAppUpdate({ manual: true });
@@ -2342,6 +2503,40 @@
 
   $('voiceFocusChip').addEventListener('click', () => toggleVoiceFocus(!(prefs.voiceFocus !== false)));
   $('voiceFocusToggle').addEventListener('change', e => toggleVoiceFocus(Boolean(e.target.checked)));
+
+  function toggleMaxSeparation(nextState) {
+    prefs.maxSeparation = Boolean(nextState);
+    savePrefs();
+    renderControlsState();
+    if (running && prefs.inputMode === 'mic') {
+      if (prefs.maxSeparation && typeof Engine.startAcousticSeparation === 'function') {
+        Engine.startAcousticSeparation().catch(() => {});
+      } else if (!prefs.maxSeparation && typeof Engine.stopAcousticSeparation === 'function') {
+        Engine.stopAcousticSeparation();
+      }
+    }
+    toast(
+      prefs.maxSeparation
+        ? '🛡 Đã bật Tách biệt tối đa Loa & Mic (Khử vọng 4 tầng + Lọc tần số + Vừa nghe vừa dịch)'
+        : 'Đã chuyển về tách âm Loa/Mic cơ bản'
+    );
+  }
+
+  $('maxSepChip').addEventListener('click', () => toggleMaxSeparation(!(prefs.maxSeparation !== false)));
+  $('maxSeparationToggle').addEventListener('change', e => toggleMaxSeparation(Boolean(e.target.checked)));
+
+  $('fast1sSegmentToggle').addEventListener('change', e => {
+    prefs.fast1sSegment = Boolean(e.target.checked);
+    savePrefs();
+    if (speechListener && typeof speechListener.setLiveSegmenter === 'function') {
+      speechListener.setLiveSegmenter(prefs.fast1sSegment);
+    }
+    toast(
+      prefs.fast1sSegment
+        ? '⚡ Đã bật ngắt câu thông minh & dịch ngay sau ~1 giây nghỉ hơi'
+        : 'Đã tắt ngắt nhanh 1 giây (chờ hết đoạn dài mới dịch)'
+    );
+  });
 
   $('neuralVoiceToggle').addEventListener('change', e => {
     prefs.neuralVoice = Boolean(e.target.checked);
@@ -2383,12 +2578,13 @@
     if (!btn) return;
     prefs.outputDevice = btn.dataset.device || 'AirPods Pro';
     prefs.outputDetail = btn.dataset.detail || '';
+    prefs.outputDeviceId = btn.dataset.deviceId || '';
     savePrefs();
     renderControlsState();
     routeModal(false);
     toast(
       Engine.isSpeakerOutput(prefs.outputDevice)
-        ? `Đầu ra: ${prefs.outputDevice} · Echo Guard đã tự động bật`
+        ? `Đầu ra: ${prefs.outputDevice} · Tách Loa/Mic tối đa đã tự bật`
         : `Đầu ra âm thanh: ${prefs.outputDevice}`
     );
   });
@@ -2976,37 +3172,51 @@
     });
   })();
 
-  // Register PWA Service Worker ONLY over http: or https: (safe on file://)
+  // Register PWA Service Worker & boot update check ONLY over http: or https: (safe on file://)
   if (
     typeof window !== 'undefined' &&
     window.location &&
-    (window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
-    'serviceWorker' in navigator
+    (window.location.protocol === 'http:' || window.location.protocol === 'https:')
   ) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker
-        .register('sw.js')
-        .then(reg => {
-          if (reg && typeof reg.addEventListener === 'function') {
-            reg.addEventListener('updatefound', () => {
-              const installing = reg.installing;
-              if (!installing || typeof installing.addEventListener !== 'function') return;
-              installing.addEventListener('statechange', () => {
-                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                  renderUpdateState(latestRemoteUpdate, true);
-                }
+      if ('serviceWorker' in navigator && typeof navigator.serviceWorker.register === 'function') {
+        navigator.serviceWorker
+          .register('sw.js')
+          .then(reg => {
+            if (reg && typeof reg.addEventListener === 'function') {
+              reg.addEventListener('updatefound', () => {
+                const installing = reg.installing;
+                if (!installing || typeof installing.addEventListener !== 'function') return;
+                installing.addEventListener('statechange', () => {
+                  if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                    renderUpdateState(latestRemoteUpdate, true);
+                  }
+                });
               });
-            });
-          }
-          checkForAppUpdate({ manual: false });
-        })
-        .catch(() => {
-          checkForAppUpdate({ manual: false });
-        });
+            }
+            checkForAppUpdate({ manual: false });
+          })
+          .catch(() => {
+            checkForAppUpdate({ manual: false });
+          });
+      } else {
+        checkForAppUpdate({ manual: false });
+      }
     });
+    if ('serviceWorker' in navigator && typeof navigator.serviceWorker.addEventListener === 'function') {
+      navigator.serviceWorker.addEventListener('message', e => {
+        if (e && e.data && e.data.type === 'EARFLOW_SW_ACTIVATED') {
+          checkForAppUpdate({ manual: false });
+        }
+      });
+    }
+    window.addEventListener('pageshow', () => checkForAppUpdate({ manual: false }));
+    window.addEventListener('focus', () => checkForAppUpdate({ manual: false }));
+    window.addEventListener('online', () => checkForAppUpdate({ manual: false }));
   }
 
   // Initial render & non-blocking permissions bootstrap
+  checkPostUpdateArrival();
   renderQuickGuide();
   renderControlsState();
   renderAiState();

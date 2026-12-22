@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
-  "updatedAt": "2026-12-22T17:35:00+07:00",
-  "notes": "Giọng đọc Neural chân thật có nhấn nhá chấm phẩy & tốc độ nhanh hơn, vừa đọc dịch vừa tiếp tục thu âm song công (Full-Duplex), tập trung 1 giọng nói chính & tối ưu tốc độ/độ tự nhiên khi kết nối AI."
+  "version": "1.4.0",
+  "updatedAt": "2026-12-22T17:50:00+07:00",
+  "notes": "Dự đoán từ đúng ngữ cảnh (bỏ dịch từng từ word-by-word), tự ngắt & dịch nhanh sau 1 giây kèm dự đoán nghĩa cả câu, tách biệt tối đa âm thanh Loa & Mic 4 tầng và hiển thị nút cập nhật ngay trên thanh đầu trang."
 }

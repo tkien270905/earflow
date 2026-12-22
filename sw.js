@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'earflow-pwa-v4';
+const CACHE_NAME = 'earflow-pwa-v5';
 
 const PRECACHE_ASSETS = [
   './',
@@ -64,9 +64,30 @@ self.addEventListener('activate', (event) => {
           .map((key) => caches.delete(key))
       );
       await self.clients.claim();
+      try {
+        const clients = await self.clients.matchAll({ type: 'window' });
+        clients.forEach((client) => {
+          client.postMessage({ type: 'EARFLOW_SW_ACTIVATED', cacheName: CACHE_NAME });
+        });
+      } catch (_) {
+        // Ignore broadcast failures
+      }
     })()
   );
 });
+
+async function fetchWithTimeout(request, timeoutMs = 1800) {
+  if (typeof AbortController !== 'function') {
+    return fetch(request);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(request, { signal: controller.signal, cache: 'no-cache' });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function refreshCache(request) {
   try {
@@ -103,16 +124,39 @@ self.addEventListener('fetch', (event) => {
   // Always let the browser check the Service Worker script & version manifest directly for updates.
   if (url.pathname.endsWith('/sw.js') || url.pathname.endsWith('/version.json')) return;
 
-  // Never intercept serverless packager APIs or mobile download binaries (.apk / .mobileconfig).
+  // Never intercept serverless APIs (/api/translate, /api/tts, packagers) or mobile download binaries.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/downloads/')) return;
 
   const isNavigate = request.mode === 'navigate';
+  const isAppShell = isNavigate || /\.(?:html|js|css)$/i.test(url.pathname);
 
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request, isNavigate ? { ignoreSearch: true } : undefined);
 
+      // Fast Network-First (1.8s timeout) for HTML/JS/CSS so online users get fresh updates on first open
+      if (isAppShell) {
+        try {
+          const networkResponse = await fetchWithTimeout(request, 1800);
+          if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+            await cache.put(request, networkResponse.clone());
+          }
+          return networkResponse;
+        } catch (_) {
+          const cachedShell =
+            (await cache.match(request, isNavigate ? { ignoreSearch: true } : undefined)) ||
+            (isNavigate ? (await cache.match('./index.html', { ignoreSearch: true })) || (await cache.match('./', { ignoreSearch: true })) : null);
+          if (cachedShell) return cachedShell;
+          return new Response('Offline', {
+            status: 503,
+            statusText: 'Service Unavailable',
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+          });
+        }
+      }
+
+      // Cache-First with background refresh for large static assets (vocab JSON, icons, manifest)
+      const cached = await cache.match(request);
       if (cached) {
         event.waitUntil(refreshCache(request));
         return cached;
@@ -125,12 +169,6 @@ self.addEventListener('fetch', (event) => {
         }
         return networkResponse;
       } catch (_) {
-        if (isNavigate) {
-          const fallback =
-            (await cache.match('./index.html', { ignoreSearch: true })) ||
-            (await cache.match('./', { ignoreSearch: true }));
-          if (fallback) return fallback;
-        }
         return new Response('Offline', {
           status: 503,
           statusText: 'Service Unavailable',
