@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-12-22T10:04:33.623Z",
+  "nodeVersion": "v26.15.0",
+  "durationMs": 112272,
+  "totalTests": 1271,
+  "totalPass": 1271,
+  "totalFail": 0,
+  "monkeyTransitions": 5000,
+  "suites": {
+    "Suite 1: Static/Syntax/UTF-8/DOM/CSS/PWA": {
+      "pass": 249,
+      "fail": 0,
+      "total": 249
+    },
+    "Suite 2: Vocab Dataset & SQLite Stress": {
+      "pass": 210,
+      "fail": 0,
+      "total": 210
+    },
+    "Suite 3A: XSS/Malicious Input Fuzzing": {
+      "pass": 125,
+      "fail": 0,
+      "total": 125
+    },
+    "Suite 3B: CSV/JSON Export-Import Fuzzing": {
+      "pass": 125,
+      "fail": 0,
+      "total": 125
+    },
+    "Suite 4: Permissions/Devices/WakeLock/Echo/SW": {
+      "pass": 152,
+      "fail": 0,
+      "total": 152
+    },
+    "Suite 5: Translation Engine & 4-Provider Chaos": {
+      "pass": 205,
+      "fail": 0,
+      "total": 205
+    },
+    "Suite 6: Seeded Monkey Testing & Regressions": {
+      "pass": 205,
+      "fail": 0,
+      "total": 205
+    }
+  },
+  "failures": []
+}

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>FullScreen</key>
+      <true/>
+      <key>Icon</key>
+      <data>
+        iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAEPElEQVR42u3dwW1TQRCA4WkBUhRn
+        LEwTyMhcEU3QADUgWqAEauBAAZyNHJFIiRJw8t7uzpv9Dv8FOG0+rYbNrh0v3r0+SVUKiyCgJaAl
+        oCWgBbQEtAS0BLQEtICWgB7ay8Pu9PL9G63RYQd0N7h/F/3quD9dfXirHh33t+sO9EqIAc4HHGiI
+        4Z4N9DVkUDZZJtgBsirBjpGnE0aLoqPIwNOSIaBBngN2edB2Zbt1GdDXmP2Q55ytO6IOmFUJdZiX
+        VWmuDphVCXUYM1Rp/AiYVQl1wKxKqMPcrErzdMCsSqjDqKFKo0fYnVVplw5XQFXp6ukqoP1AtEYp
+        QNudlWmXDruzKu3SYXdWpV06nGyo0olHGDdUaewI44YqjR1h3FClsSOMG6o0doRxQ5XGDqAFtPlZ
+        WefoMD+r0hwNtIC22CoD2suUy/r07cvp64/vp5+/f93p/Gfnv7NGbV6yhBOOdXv1+eODkB+Cff63
+        1mzdkw6gV+5/kO9nzYBO2yU780M7tbUDOuWo8VTMNxk9gC6xO9ulgS4zO5ulgQYaaKCBBhpooIEG
+        GmiggQYaaKCBBhpooIHODvqxi1BVLj4BPRHoS2/0AQ10etCz/Fod6AlAz3SjD+jioGe70Qd0cdBL
+        bvRt8dkX0MVBz3Y0CPTA4y6ggU57Ef85/4kCGujUr0qeihpooEs9YAUa6FIPWIEGuuunGLV+wAo0
+        0I7UgAYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpo
+        oIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmgfpws00D7w
+        HGhfSeErKYD2pUFAA50ata91A3pzM7Uv3gTaVyMDDTTQvrweaKCHHT8Cra7jQOvjR6DVfb6dATPQ
+        E4FuefwItIadQLQ4fgRaUx6pAQ000EADDTTQQAMNNNBAC2iggQYaaKCBBjr/E68qv9EDumCz3YQD
+        2i5tdwa6/ixtzYDe5HvFqheItg/6sLPYF35a02M34bb4HGoI6MOuPehzFls9eo5NoAW0xVYt0Me9
+        BVfbjvt+oJ10KOMJB9AC2hytrPPzMtDmaCWbnxeBNnYo27ixCLSxQ9nGjeWgjR1KNG4sBm3sUKZx
+        YzFoY4cyjRurgLZLK8vuvApou7Sy7M6rgbZLK8PuvBpoJx4aebLRBLSXLOr5MqU5aLu0Ru/Oq4OG
+        WiMxNwFt9NCIUaMZaKg1CnMz0FBrBOamoM3T6jU3dwMNtXpi7gLa+KHWY0Z30FDD3MtZN9C3qI0g
+        U40YPTF3B22uNi+XBG23tiuXA+3qqSugJUGDDXJJ0HdgG0W2MVokgpwWNNwQlwV9HzfgYwBnR7xJ
+        0P86LblZdC1s4OkE0BLQAloCWgJaAloCWkBLQEtAS0BLQKtefwCgq5U/xF8gwQAAAABJRU5ErkJg
+        gg==
+      </data>
+      <key>IgnoreManifestScope</key>
+      <false/>
+      <key>IsRemovable</key>
+      <true/>
+      <key>Label</key>
+      <string>EarFlow</string>
+      <key>PayloadDescription</key>
+      <string>Cài đặt biểu tượng EarFlow toàn màn hình lên iPhone/iPad.</string>
+      <key>PayloadDisplayName</key>
+      <string>EarFlow WebClip</string>
+      <key>PayloadIdentifier</key>
+      <string>app.earflow.translator.webclip</string>
+      <key>PayloadType</key>
+      <string>com.apple.webClip.managed</string>
+      <key>PayloadUUID</key>
+      <string>9B2D7F41-6C5A-4E12-A844-E7A1F019C201</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>Precomposed</key>
+      <true/>
+      <key>URL</key>
+      <string>https://earflow.vercel.app/?source=ios-app</string>
+    </dict>
+  </array>
+  <key>PayloadDescription</key>
+  <string>Cài đặt trực tiếp ứng dụng EarFlow (Dịch tai nghe Anh - Việt offline) lên màn hình chính iPhone/iPad ở chế độ toàn màn hình, không cần App Store hay TestFlight.</string>
+  <key>PayloadDisplayName</key>
+  <string>EarFlow — Dịch Tai Nghe Offline (iOS)</string>
+  <key>PayloadIdentifier</key>
+  <string>app.earflow.translator.profile</string>
+  <key>PayloadOrganization</key>
+  <string>EarFlow</string>
+  <key>PayloadRemovalDisallowed</key>
+  <false/>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>5E1C820A-9F34-4B78-9A11-3C8E7D20A100</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>

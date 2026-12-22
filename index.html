@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#116b51" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="EarFlow" />
+  <title>EarFlow · Offline EN ↔ VI Live Translator</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#live"><span class="brand-mark"><i></i><i></i><i></i></span><b>earflow</b><small>OFFLINE · FREE</small></a>
+      <div class="top-actions"><button class="primary" id="installAppBtn" type="button" style="padding:8px 13px;font-size:12px" title="Cài đặt EarFlow trực tiếp vào điện thoại">📲 Cài vào máy</button><button class="icon-button" id="helpBtn" type="button" title="Hướng dẫn nhanh">?</button><button class="avatar" type="button" title="Hồ sơ cá nhân cục bộ">TN</button></div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <nav>
+          <a class="nav-item active" href="#live" data-page="live"><span>◉</span>Live translate <b class="nav-dot"></b></a>
+          <a class="nav-item" href="#vocabulary" data-page="vocabulary"><span>▤</span>Vocabulary <em id="vocabNavCount">0</em></a>
+          <a class="nav-item" href="#history" data-page="history"><span>◷</span>History</a>
+          <a class="nav-item" href="#settings" data-page="settings"><span>⌘</span>Settings</a>
+        </nav>
+        <div class="service" id="serviceBox"><i></i><div><strong id="serviceTitle">Service ready</strong><small id="serviceSub">Free · On-device (No API)</small></div></div>
+      </aside>
+
+      <section class="content page" id="live">
+        <div class="update-banner hidden" id="updateBanner" role="status" aria-live="polite">
+          <div class="update-banner-copy">
+            <span class="update-badge">CÓ BẢN CẬP NHẬT MỚI</span>
+            <strong id="updateBannerTitle">EarFlow đã có phiên bản mới!</strong>
+            <p id="updateBannerNotes">Bấm Cập nhật ngay để áp dụng các bản sửa lỗi và tính năng mới nhất.</p>
+          </div>
+          <div class="update-banner-actions">
+            <button class="primary" id="applyUpdateBtn" type="button">⚡ Cập nhật ngay</button>
+            <button class="btn-ghost" id="laterUpdateBtn" type="button">Để sau</button>
+          </div>
+        </div>
+
+        <div class="ai-banner" id="aiPromptBanner" role="region" aria-label="Gợi ý kết nối AI nâng cao">
+          <div class="ai-banner-copy">
+            <span class="ai-banner-tag">CHẾ ĐỘ NÂNG CAO · TÙY CHỌN</span>
+            <strong>Bạn có muốn kết nối AI để tăng khả năng không?</strong>
+            <p>Mặc định EarFlow đã dịch miễn phí ngay trên máy (không cần API). Nếu có sẵn API Key, bạn có thể bật Chế độ nâng cao để dịch mượt và sát ngữ cảnh hơn.</p>
+          </div>
+          <div class="ai-banner-actions">
+            <button class="primary ai-banner-connect" id="openAiModalBannerBtn" type="button">Kết nối AI</button>
+            <button class="btn-secondary" id="snoozeAiBannerBtn" type="button">Để sau</button>
+            <button class="btn-ghost" id="dismissAiBannerBtn" type="button">Không hỏi lại</button>
+          </div>
+        </div>
+
+        <div class="heading">
+          <div>
+            <label><i></i> ALWAYS-ON SESSION</label>
+            <h1>Hear the meaning.<br><em>Keep the moment.</em></h1>
+            <p>Activate once, then EarFlow continuously detects English or Vietnamese and plays the translation through your headphones until you end the session.</p>
+          </div>
+          <div class="clock"><strong id="sessionTime">00:00</strong><small>SESSION TIME</small></div>
+        </div>
+
+        <div class="quick-guide" id="quickGuideCard" role="region" aria-label="Hướng dẫn sử dụng nhanh">
+          <div class="quick-guide-head">
+            <div>
+              <label>HƯỚNG DẪN 3 BƯỚC</label>
+              <strong>Dùng EarFlow chỉ trong 10 giây</strong>
+            </div>
+            <div class="quick-guide-actions">
+              <button class="btn-ghost" id="openFullGuideBtn" type="button">Xem chi tiết</button>
+              <button class="btn-secondary" id="dismissGuideBtn" type="button" style="padding:6px 11px;font-size:11px">Đã hiểu ×</button>
+            </div>
+          </div>
+          <div class="guide-steps">
+            <div class="guide-step">
+              <span class="guide-step-num">1</span>
+              <div>
+                <b>Đeo tai nghe &amp; chọn nguồn</b>
+                <small>Chọn <strong>Mic thật</strong> để nghe ngoài đời hoặc <strong>Demo</strong> để thử ngay. Nếu dùng loa ngoài, Echo Guard tự chống vọng.</small>
+              </div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-step-num">2</span>
+              <div>
+                <b>Bấm nút xanh lớn 1 lần</b>
+                <small>EarFlow sẽ phát lời chào tiếng Việt rồi liên tục tự nhận dạng Anh ↔ Việt và đọc thẳng bản dịch qua tai nghe.</small>
+              </div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-step-num">3</span>
+              <div>
+                <b>Lưu câu hay &amp; cài ra màn hình</b>
+                <small>Bấm <strong>Save phrase</strong> để ôn lại sau, hoặc bấm <strong>📲 Cài vào máy</strong> ở góc trên để mở như app thật.</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-action-wrap">
+          <div class="hero-action-row">
+            <button class="primary hero-start-btn" id="startBtn" type="button">
+              <span id="startIcon">▶</span>
+              <span id="startLabel">Bắt đầu dịch liên tục</span>
+            </button>
+
+            <button class="stop-btn hidden" id="stopBtn" type="button">■ Kết thúc phiên</button>
+          </div>
+          <p class="hero-action-hint" id="heroStartHint">Bấm 1 chạm để bắt đầu nghe &amp; dịch Anh ↔ Việt tự động (miễn phí, không cần API Key).</p>
+        </div>
+
+        <div class="controls">
+          <div class="route-card">
+            <div class="route-node"><span>♬</span><div><small>INPUT</small><strong id="inputName">Phone microphone</strong></div></div>
+            <div class="route-line"></div>
+            <div class="route-node"><span>◒</span><div><small>OUTPUT</small><strong id="outputName">AirPods Pro</strong></div></div>
+            <button id="routeBtn" type="button" aria-label="Chọn thiết bị âm thanh">⌄</button>
+          </div>
+
+          <div class="input-mode-switch" role="group" aria-label="Nguồn âm thanh đầu vào">
+            <button class="input-mode-btn" id="modeMicBtn" type="button" data-input-mode="mic">🎙 Mic thật</button>
+            <button class="input-mode-btn" id="modeDemoBtn" type="button" data-input-mode="demo">✦ Demo</button>
+          </div>
+
+          <div class="modes" role="group" aria-label="Chế độ ngữ cảnh">
+            <button class="mode active" type="button" data-mode="Conversation">Conversation</button>
+            <button class="mode" type="button" data-mode="Lecture">Lecture</button>
+            <button class="mode" type="button" data-mode="Media">Media</button>
+          </div>
+
+          <button class="direction direction-btn" id="directionBtn" type="button" title="Bấm để xoay vòng chiều dịch">
+            <span>↔</span>
+            <strong id="directionLabel">EN ↔ VI</strong>
+            <small id="directionSub">auto</small>
+          </button>
+
+          <button class="ai-chip" id="aiStatusChip" type="button" title="Mở cài đặt Chế độ nâng cao (API)">
+            <span id="aiChipIcon">◌</span>
+            <strong id="aiChipLabel">Offline · Free</strong>
+          </button>
+        </div>
+
+        <div class="echo-banner hidden" id="echoBanner" role="status" aria-live="polite">
+          <div>
+            <strong>🛡 Echo Guard đang bật</strong>
+            <p>Mic sẽ tự tạm ngắt khi loa ngoài đang phát bản dịch để tránh vòng lặp tự dịch lại chính mình.</p>
+          </div>
+          <button id="echoSwitchDeviceBtn" type="button">Đổi tai nghe</button>
+        </div>
+
+        <div class="translation-grid">
+          <article class="card original">
+            <div class="card-head">
+              <div><span class="flag" id="sourceFlag">EN</span> Detected speech</div>
+              <small id="sourceClarity">Ready · Standby</small>
+            </div>
+            <div class="waveform" id="waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="big-text" id="sourceText">When you start a new project, the first thing you need is a clear direction.</p>
+            <div class="card-foot">
+              <small id="sourceLanguage">English · ready</small>
+              <button id="replaySource" type="button">Replay source ↗</button>
+            </div>
+          </article>
+
+          <article class="card translated">
+            <div class="card-head">
+              <div><span class="flag vi" id="targetFlag">VI</span> Translation output</div>
+              <small class="ready" id="playingState">◖ Standby</small>
+            </div>
+            <div class="translation-body">
+              <p class="big-text" id="translationText">Khi bắt đầu một dự án mới, điều đầu tiên bạn cần là một định hướng rõ ràng.</p>
+              <button class="speak" id="speakBtn" type="button" aria-label="Đọc bản dịch">▶</button>
+            </div>
+            <div class="card-foot">
+              <small id="translationTime">Waiting for activation</small>
+              <div class="card-foot-actions">
+                <button class="ask-ai-mini-btn" id="askExternalAiBtn" type="button" title="Mở câu này trong app ChatGPT/AI trên điện thoại để giải thích thêm">↗ Hỏi App AI</button>
+                <button id="savePhrase" type="button">Save phrase ＋</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="lower-grid">
+          <section class="panel">
+            <div class="panel-head">
+              <div><label>SYSTEM STATUS</label><h2>Translation pipeline</h2></div>
+              <span class="stable" id="pipelineStatusBadge">● Ready</span>
+            </div>
+            <div class="pipeline">
+              <div class="pipe-step done" id="pipeListen">
+                <span>⌁</span>
+                <strong>Listening</strong>
+                <small id="pipeListenSub">Phone microphone</small>
+                <b id="pipeListenMs">—</b>
+              </div>
+              <i></i>
+              <div class="pipe-step done" id="pipeRecog">
+                <span>Aa</span>
+                <strong>Recognizing</strong>
+                <small id="pipeRecogSub">Auto · EN / VI</small>
+                <b id="pipeRecogMs">—</b>
+              </div>
+              <i></i>
+              <div class="pipe-step active-step" id="pipeTrans">
+                <span>文</span>
+                <strong>Translating</strong>
+                <small id="translatingEngineLabel">On-device · Offline</small>
+                <b id="pipeTransMs">—</b>
+              </div>
+              <i></i>
+              <div class="pipe-step" id="pipePlay">
+                <span>◖</span>
+                <strong>Playing back</strong>
+                <small id="pipePlaySub">AirPods Pro</small>
+                <b id="pipePlayMs">—</b>
+              </div>
+            </div>
+            <div class="latency">
+              <span>Average round trip</span>
+              <strong id="avgLatency">—</strong>
+              <em id="latencyStatus">awaiting first phrase</em>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div><label>QUICK GLOSSARY</label><h2>Recognized in this session</h2></div>
+              <button id="viewVocab" type="button">View all →</button>
+            </div>
+            <div class="phrase-list" id="sessionGlossaryList"></div>
+          </section>
+        </div>
+
+        <section class="panel" style="margin-top:16px">
+          <div class="panel-head">
+            <div><label>LIVE FEED</label><h2>Bản dịch gần đây trong phiên</h2></div>
+            <small id="liveFeedCount">0 câu</small>
+          </div>
+          <div class="live-transcript-feed" id="liveFeedList">
+            <div class="empty-state">Bấm <strong>Bắt đầu dịch liên tục</strong> để bắt đầu ghi nhận 5 câu dịch mới nhất tại đây.</div>
+          </div>
+        </section>
+
+        <div class="disclaimer" id="liveDisclaimer">✦ EarFlow mặc định chạy 100% cục bộ trên thiết bị (không cần API Key). Hỗ trợ cả Micro trực tiếp (Web Speech API) và kịch bản Demo theo ngữ cảnh.</div>
+      </section>
+
+      <section class="content page hidden" id="vocabulary">
+        <div class="heading compact">
+          <div>
+            <label>YOUR WORD BANK</label>
+            <h1>Vocabulary, <em>made useful.</em></h1>
+            <p>Kho từ vựng song ngữ Anh ↔ Việt nguồn mở kết hợp cùng cụm từ cá nhân bạn tự thêm và lưu trong phiên nghe.</p>
+          </div>
+          <div class="vocab-actions">
+            <button class="btn-secondary" id="openFlashcardBtn" type="button">✦ Ôn tập</button>
+            <button class="btn-secondary" id="exportJsonBtn" type="button">↓ Xuất JSON</button>
+            <button class="btn-secondary" id="exportCsvBtn" type="button">↓ Xuất CSV</button>
+            <button class="btn-secondary" id="importVocabBtn" type="button">↑ Nhập file</button>
+            <input type="file" id="importVocabInput" accept=".json,.csv" class="hidden" />
+            <button class="primary" id="addWordBtn" type="button">＋ Add word</button>
+          </div>
+        </div>
+
+        <div class="vocab-toolbar">
+          <div class="search"><span>⌕</span><input id="vocabSearch" placeholder="Tìm từ tiếng Anh, nghĩa tiếng Việt, IPA hoặc ví dụ..." /></div>
+          <div class="filters" id="vocabFilters">
+            <button class="active" type="button" data-filter="all">All <b>0</b></button>
+            <button type="button" data-filter="saved">Saved <b>0</b></button>
+            <button type="button" data-filter="review">Needs review <b>0</b></button>
+            <button type="button" data-filter="Work">Work <b>0</b></button>
+            <button type="button" data-filter="Academic">Academic <b>0</b></button>
+            <button type="button" data-filter="Idioms">Idioms <b>0</b></button>
+          </div>
+        </div>
+
+        <div class="vocab-table" id="vocabTable"></div>
+      </section>
+
+      <section class="content page hidden" id="history">
+        <div class="heading compact">
+          <div>
+            <label>PAST SESSIONS</label>
+            <h1>Your translation <em>trail.</em></h1>
+            <p>Xem lại các phiên đã dịch trên thiết bị này, mở rộng từng câu nói và lưu nhanh cụm từ hay vào kho từ vựng.</p>
+          </div>
+        </div>
+
+        <div class="history-toolbar">
+          <span id="historySummary">0 phiên đã lưu</span>
+          <button class="danger-btn" id="clearHistoryBtn" type="button">Xóa toàn bộ lịch sử</button>
+        </div>
+
+        <div class="history-list" id="historyList"></div>
+      </section>
+
+      <section class="content page hidden" id="settings">
+        <div class="heading compact">
+          <div>
+            <label>PREFERENCES</label>
+            <h1>Make it feel <em>natural.</em></h1>
+            <p>Tùy chỉnh thiết bị âm thanh, chiều dịch, tốc độ đọc TTS, Chế độ AI nâng cao và dữ liệu cục bộ trên máy.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-wide ai-setting-card" id="aiSettingCard">
+            <span>✦</span>
+            <p><b>Advanced AI mode (API)</b><small id="aiSettingDesc">Đang tắt · Dùng dịch miễn phí mặc định (không cần API Key)</small></p>
+            <button id="openAiModalSettingsBtn" type="button">Kết nối API</button>
+          </div>
+
+          <div class="settings-wide perm-card" id="permissionsCard">
+            <div>
+              <span>⚙</span>
+              <p>
+                <b>Device permissions</b>
+                <small id="permSummaryText">Đang kiểm tra 5 quyền thiết bị (Micro, Tai nghe, Giữ sáng màn hình, Lưu trữ, Thông báo)...</small>
+              </p>
+              <button class="primary" id="grantAllPermsBtn" type="button">Cấp tất cả quyền</button>
+            </div>
+            <div class="perm-list" id="permList" aria-live="polite"></div>
+          </div>
+
+          <div>
+            <span>◒</span>
+            <p><b>Audio device</b><small id="settingsAudioDeviceDesc">AirPods Pro · Bluetooth · Connected</small></p>
+            <button id="settingsAudioDeviceBtn" type="button">Manage</button>
+          </div>
+
+          <div>
+            <span>文</span>
+            <p><b>Language pair</b><small id="settingsLangPairDesc">EN ↔ VI · Tự động nhận dạng</small></p>
+            <button id="settingsLangPairBtn" type="button">Change</button>
+          </div>
+
+          <div class="settings-wide">
+            <span>◖</span>
+            <p><b>Playback speed (TTS)</b><small id="settingsSpeedDesc">Chế độ Auto tự tăng tốc lên 1.2x khi hàng đợi có nhiều hơn 1 câu</small></p>
+            <div class="speed-pills" id="speedPills" role="group" aria-label="Tốc độ đọc giọng nói">
+              <button class="speed-pill" type="button" data-speed="0.9">0.9x</button>
+              <button class="speed-pill" type="button" data-speed="1.0">1.0x</button>
+              <button class="speed-pill" type="button" data-speed="1.15">1.15x</button>
+              <button class="speed-pill active" type="button" data-speed="auto">Auto</button>
+            </div>
+          </div>
+
+          <div>
+            <span>◌</span>
+            <p><b>Continuous translation</b><small>Tự động giữ kết nối mic liên tục đến khi bạn bấm Kết thúc phiên</small></p>
+            <button id="settingsContinuousBtn" type="button">Details</button>
+          </div>
+
+          <div>
+            <span>◩</span>
+            <p><b>Capture profile</b><small>Echo Guard tự bảo vệ khi dùng loa ngoài Phone speaker</small></p>
+            <button id="audioProfileBtn" type="button">Review</button>
+          </div>
+
+          <div class="settings-wide">
+            <span>◒</span>
+            <p><b>Output volume</b><small>Tuân theo mức âm lượng phần cứng của điện thoại và tai nghe. Không ép âm lượng tối đa.</small></p>
+            <button id="volumeBtn" type="button">Adjust</button>
+          </div>
+
+          <div class="settings-wide" id="welcomeVoiceCard">
+            <span>♪</span>
+            <p>
+              <b>Giọng chào mừng đầu phiên</b>
+              <small>Phát giọng tiếng Việt “Chào mừng đến EarFlow, ứng dụng phiên dịch cho người Việt” ngay khi bấm bắt đầu phiên.</small>
+              <label class="ai-check" for="welcomeVoiceToggle" style="margin-top:8px">
+                <input type="checkbox" id="welcomeVoiceToggle" checked />
+                <span>Bật lời chào giọng nói khi bắt đầu phiên</span>
+              </label>
+            </p>
+          </div>
+
+          <div class="settings-wide" id="appVersionCard">
+            <span>↻</span>
+            <p>
+              <b>Phiên bản &amp; Cập nhật nhanh</b>
+              <small id="appVersionText">EarFlow v1.2.0 · Đã ở bản mới nhất</small>
+            </p>
+            <button id="checkUpdateManualBtn" type="button">Kiểm tra cập nhật</button>
+          </div>
+
+          <div class="settings-wide">
+            <span>◍</span>
+            <p>
+              <b>Privacy &amp; Local Data</b>
+              <small>Không bao giờ ghi âm hoặc tải lên audio. Bạn có thể bật/tắt lưu tóm tắt văn bản lịch sử phiên trên máy.</small>
+              <label class="ai-check" for="saveHistoryToggle" style="margin-top:8px">
+                <input type="checkbox" id="saveHistoryToggle" checked />
+                <span>Lưu lịch sử văn bản các phiên dịch trong trình duyệt này</span>
+              </label>
+            </p>
+            <button class="danger-btn" id="resetLocalDataBtn" type="button">Xóa lịch sử &amp; từ cá nhân</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Audio Route Modal -->
+    <div class="modal-backdrop hidden" id="routeModal" role="dialog" aria-modal="true" aria-label="Chọn thiết bị âm thanh">
+      <div class="modal">
+        <div class="modal-head">
+          <div><label>AUDIO ROUTE</label><h2>Choose a device</h2></div>
+          <button id="closeModal" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="devices" id="deviceList">
+          <button class="selected" type="button" data-device="AirPods Pro" data-detail="Bluetooth · Connected"><span>◒</span><p><b>AirPods Pro <span class="device-tag">FALLBACK</span></b><small>Bluetooth · Connected</small></p><em>✓</em></button>
+          <button type="button" data-device="Phone speaker" data-detail="Built-in output · Echo Guard"><span>◒</span><p><b>Phone speaker <span class="device-tag">FALLBACK</span></b><small>Built-in output (Tự bật Echo Guard)</small></p><em></em></button>
+          <button type="button" data-device="Wired headphones" data-detail="3.5mm / USB-C"><span>◒</span><p><b>Wired headphones <span class="device-tag">FALLBACK</span></b><small>3.5mm / USB-C</small></p><em></em></button>
+        </div>
+        <small class="modal-note">EarFlow hoạt động với mọi tai nghe làm đầu ra âm thanh chuẩn. Khi chọn Phone speaker, Echo Guard tự tạm dừng mic trong lúc đọc bản dịch.</small>
+      </div>
+    </div>
+
+    <!-- Advanced AI Mode Modal (BYO API) -->
+    <div class="modal-backdrop hidden" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+      <div class="modal ai-modal">
+        <div class="modal-head">
+          <div>
+            <label>CHẾ ĐỘ NÂNG CAO · BYO API</label>
+            <h2 id="aiModalTitle">Kết nối AI cá nhân</h2>
+          </div>
+          <button id="closeAiModal" type="button" aria-label="Đóng">×</button>
+        </div>
+
+        <div class="oauth-ai-box">
+          <strong>🔗 Liên kết AI 1 chạm (Không cần tự lấy API Key)</strong>
+          <p>Đăng nhập nhanh qua OpenRouter bằng chuẩn bảo mật OAuth PKCE để tự động cấp quyền cho EarFlow — không cần sao chép/dán key thủ công.</p>
+          <button class="primary" id="oauthOpenRouterBtn" type="button">🔗 Tự động liên kết AI qua OpenRouter</button>
+          <small class="oauth-ai-note">Lưu ý bảo mật iOS/Android: trình duyệt không được phép đọc phiên đăng nhập bên trong app ChatGPT/Gemini đã cài sẵn trên máy. Muốn hỏi sâu một câu trong app AI trên máy, hãy bấm nút <strong>↗ Hỏi App AI</strong> ở thẻ kết quả dịch.</small>
+        </div>
+
+        <div class="ai-field">
+          <label class="ai-label">Hoặc chọn nhà cung cấp &amp; dán API Key thủ công</label>
+          <div class="ai-providers" id="aiProviders">
+            <button type="button" class="ai-provider" data-provider="openrouter">
+              <b>OpenRouter</b>
+              <small>Liên kết 1 chạm · Nhiều model free</small>
+            </button>
+            <button type="button" class="ai-provider selected" data-provider="gemini">
+              <b>Google Gemini</b>
+              <small>Có gói Free · gemini-2.5-flash</small>
+            </button>
+            <button type="button" class="ai-provider" data-provider="groq">
+              <b>Groq Cloud</b>
+              <small>Độ trễ cực thấp · llama-3.3-70b</small>
+            </button>
+            <button type="button" class="ai-provider" data-provider="openai">
+              <b>OpenAI</b>
+              <small>gpt-4o-mini · Tự nhiên</small>
+            </button>
+            <button type="button" class="ai-provider" data-provider="custom">
+              <b>Custom API</b>
+              <small>OpenAI-compatible endpoint</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="ai-field hidden" id="aiEndpointWrap">
+          <label class="ai-label" for="aiEndpointInput">Custom Endpoint URL</label>
+          <input class="ai-input" id="aiEndpointInput" type="url" placeholder="https://api.example.com/v1/chat/completions" autocomplete="off" />
+        </div>
+
+        <div class="ai-field">
+          <label class="ai-label" for="aiKeyInput">API Key cá nhân</label>
+          <div class="ai-key-row">
+            <input class="ai-input" id="aiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off" spellcheck="false" />
+            <button class="btn-secondary ai-toggle-key" id="pasteAiKeyBtn" type="button">📋 Dán</button>
+            <button class="btn-secondary ai-toggle-key" id="toggleAiKeyBtn" type="button">Hiện</button>
+          </div>
+          <small class="ai-hint" id="aiSavedKeyHint">Chưa lưu key nào. Bạn có thể bấm Tự động liên kết 1 chạm ở trên, dán Gemini/Groq Key miễn phí, hoặc đóng lại để dùng bản miễn phí mặc định.</small>
+        </div>
+
+        <div class="ai-field">
+          <label class="ai-label">Phong cách ngữ cảnh dịch</label>
+          <div class="ai-styles" id="aiStyles">
+            <button type="button" class="ai-style selected" data-style="natural">Giao tiếp tự nhiên</button>
+            <button type="button" class="ai-style" data-style="work">Họp &amp; Công việc</button>
+            <button type="button" class="ai-style" data-style="academic">Bài giảng &amp; Học thuật</button>
+          </div>
+        </div>
+
+        <label class="ai-check" for="aiFallbackToggle">
+          <input type="checkbox" id="aiFallbackToggle" checked />
+          <span>Tự động chuyển về dịch miễn phí trên máy nếu mất mạng hoặc hết hạn mức API</span>
+        </label>
+
+        <small class="modal-note">API Key chỉ lưu cục bộ trong thiết bị của bạn (không gửi về máy chủ EarFlow) và sẽ được xóa sạch ngay khi bấm Ngắt kết nối.</small>
+
+        <div class="ai-actions">
+          <button class="btn-secondary hidden" id="disconnectAiBtn" type="button">Ngắt kết nối · Về mặc định</button>
+          <button class="primary" id="saveAiBtn" type="button">Lưu &amp; Kết nối AI</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Personal Word Modal -->
+    <div class="modal-backdrop hidden" id="addWordModal" role="dialog" aria-modal="true" aria-labelledby="addWordModalTitle">
+      <div class="modal word-modal">
+        <div class="modal-head">
+          <div>
+            <label>PERSONAL GLOSSARY</label>
+            <h2 id="addWordModalTitle">Thêm từ / cụm từ mới</h2>
+          </div>
+          <button id="closeAddWordModal" type="button" aria-label="Đóng">×</button>
+        </div>
+
+        <div class="ai-field">
+          <label class="ai-label" for="wordEnInput">Từ / cụm từ tiếng Anh *</label>
+          <input class="ai-input" id="wordEnInput" type="text" placeholder="Ví dụ: alignment, touch base, edge case..." autocomplete="off" />
+        </div>
+
+        <div class="ai-field">
+          <label class="ai-label" for="wordViInput">Nghĩa tiếng Việt *</label>
+          <input class="ai-input" id="wordViInput" type="text" placeholder="Ví dụ: sự đồng bộ / liên hệ nhanh..." autocomplete="off" />
+        </div>
+
+        <div class="ai-field">
+          <label class="ai-label" for="wordIpaInput">Phiên âm IPA (tùy chọn)</label>
+          <input class="ai-input" id="wordIpaInput" type="text" placeholder="/əˈlaɪn.mənt/" autocomplete="off" />
+        </div>
+
+        <div class="ai-field">
+          <label class="ai-label" for="wordCategoryInput">Chủ đề</label>
+          <select class="ai-input" id="wordCategoryInput">
+            <option value="Work">Work</option>
+            <option value="Academic">Academic</option>
+            <option value="Idioms">Idioms</option>
+            <option value="Conversation">Conversation</option>
+            <option value="Media">Media</option>
+            <option value="Personal">Personal</option>
+          </select>
+        </div>
+
+        <div class="ai-field">
+          <label class="ai-label" for="wordExampleInput">Câu ví dụ tiếng Anh (tùy chọn)</label>
+          <input class="ai-input" id="wordExampleInput" type="text" placeholder="Let's touch base after the design review." autocomplete="off" />
+        </div>
+
+        <small class="modal-note">Từ cá nhân được lưu riêng trên trình duyệt này và được nhận dạng ngay lập tức trong Quick Glossary khi nghe dịch.</small>
+
+        <div class="ai-actions">
+          <button class="btn-secondary" id="cancelAddWordBtn" type="button">Hủy</button>
+          <button class="primary" id="saveWordBtn" type="button">Lưu vào từ vựng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Flashcard Review Modal -->
+    <div class="modal-backdrop hidden" id="flashcardModal" role="dialog" aria-modal="true" aria-labelledby="flashcardTitle">
+      <div class="modal flashcard-modal">
+        <div class="modal-head">
+          <div>
+            <label>FLASHCARD REVIEW</label>
+            <h2 id="flashcardTitle">Ôn tập nhanh <small id="flashcardProgress" style="font-size:13px;color:var(--muted);font-weight:500">0 / 0</small></h2>
+          </div>
+          <button id="closeFlashcardModal" type="button" aria-label="Đóng">×</button>
+        </div>
+
+        <div class="flashcard-meta" id="flashcardMeta"></div>
+        <div class="flashcard-box" id="flashcardBox" role="button" tabindex="0" aria-label="Bấm để lật thẻ ôn tập">
+          <div class="flashcard-term" id="flashcardTerm"></div>
+          <div class="flashcard-meaning hidden" id="flashcardMeaning"></div>
+          <div class="flashcard-example hidden" id="flashcardExample"></div>
+        </div>
+
+        <div class="flashcard-controls">
+          <button class="btn-secondary" id="flashcardSpeakBtn" type="button">🔊 Phát âm</button>
+          <button class="btn-secondary" id="flashcardFlipBtn" type="button">Lật thẻ</button>
+          <button class="primary" id="flashcardKnownBtn" type="button">✓ Đã thuộc</button>
+          <button class="btn-secondary" id="flashcardReviewBtn" type="button">⚑ Cần ôn lại</button>
+          <button class="btn-ghost" id="flashcardNextBtn" type="button">Thẻ tiếp →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Install Guide Modal -->
+    <div class="modal-backdrop hidden" id="installGuideModal" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+      <div class="modal install-guide-modal">
+        <div class="modal-head">
+          <div>
+            <label id="installGuideBadge">HƯỚNG DẪN CÀI ĐẶT</label>
+            <h2 id="installGuideTitle">Cài EarFlow vào điện thoại</h2>
+          </div>
+          <button id="closeInstallGuideModal" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="ai-info-box" id="installGuideIntro">
+          <strong>Đang mở gói cài đặt EarFlow...</strong>
+          <span>Làm theo đúng các bước bên dưới để biểu tượng EarFlow xuất hiện trực tiếp trên màn hình chính.</span>
+        </div>
+        <div class="install-guide-steps" id="installGuideSteps"></div>
+        <div class="ai-actions">
+          <button class="btn-secondary" id="retryInstallDownloadBtn" type="button">↻ Tải lại tệp cài đặt</button>
+          <button class="primary" id="doneInstallGuideBtn" type="button">Đã hiểu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full Usage Guide Modal -->
+    <div class="modal-backdrop hidden" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+      <div class="modal guide-modal">
+        <div class="modal-head">
+          <div>
+            <label>HƯỚNG DẪN SỬ DỤNG EARFLOW</label>
+            <h2 id="guideModalTitle">Cách dùng nhanh &amp; hiệu quả</h2>
+          </div>
+          <button id="closeGuideModal" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="guide-section-list">
+          <div class="guide-section-item">
+            <span class="install-step-num">1</span>
+            <div>
+              <b>Nghe &amp; dịch liên tục (Miễn phí 100%)</b>
+              <p>Đeo tai nghe, chọn <strong>Mic thật</strong> (hoặc <strong>Demo</strong> để thử), rồi bấm nút xanh lớn <strong>Bắt đầu dịch liên tục</strong>. EarFlow sẽ chào mừng bằng tiếng Việt và tự dịch trọn câu Anh ↔ Việt không cần API Key.</p>
+            </div>
+          </div>
+          <div class="guide-section-item">
+            <span class="install-step-num">2</span>
+            <div>
+              <b>Chống vọng Echo Guard khi dùng loa ngoài</b>
+              <p>Nếu không đeo tai nghe, hãy chọn đầu ra <strong>Phone speaker</strong> trong hộp thiết bị. Mic sẽ tự tạm ngắt lúc đọc bản dịch để tránh tự thu lại giọng đọc.</p>
+            </div>
+          </div>
+          <div class="guide-section-item">
+            <span class="install-step-num">3</span>
+            <div>
+              <b>Kết nối AI nâng cao 1 chạm hoặc hỏi App AI</b>
+              <p>Vào <strong>Kết nối AI</strong> và bấm <strong>Tự động liên kết AI qua OpenRouter</strong> để cấp quyền 1 chạm không cần copy key. Bạn cũng có thể bấm <strong>↗ Hỏi App AI</strong> ở thẻ bản dịch để mở nhanh câu đó trong app ChatGPT trên máy.</p>
+            </div>
+          </div>
+          <div class="guide-section-item">
+            <span class="install-step-num">4</span>
+            <div>
+              <b>Lưu từ vựng offline &amp; Cập nhật tức thì</b>
+              <p>Mọi từ vựng đã lưu và 250 thuật ngữ nền hoạt động cả khi mất mạng. Khi có phiên bản mới, thanh thông báo xanh sẽ tự hiện ngay đầu app với nút <strong>⚡ Cập nhật ngay</strong>.</p>
+            </div>
+          </div>
+        </div>
+        <div class="ai-actions">
+          <button class="primary" id="doneGuideModalBtn" type="button">Bắt đầu dùng EarFlow</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/vocab-pack.js"></script>
+  <script src="translator-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

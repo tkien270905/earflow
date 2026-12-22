@@ -1,0 +1,2445 @@
+(function (globalScope) {
+  'use strict';
+
+  const FALLBACK_VOCAB_ENTRIES = [
+    {
+      id: 'core-clear-direction',
+      en: 'clear direction',
+      vi: 'định hướng rõ ràng',
+      ipa: '/klɪər dəˈrek.ʃən/',
+      pos: 'noun phrase',
+      cefr: 'B1',
+      category: 'Work',
+      exampleEn: 'When you start a new project, the first thing you need is a clear direction.',
+      exampleVi: 'Khi bắt đầu một dự án mới, điều đầu tiên bạn cần là một định hướng rõ ràng.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-milestone',
+      en: 'milestone',
+      vi: 'cột mốc quan trọng',
+      ipa: '/ˈmaɪl.stəʊn/',
+      pos: 'noun',
+      cefr: 'B2',
+      category: 'Work',
+      exampleEn: 'We should agree on the next milestone before we leave this meeting.',
+      exampleVi: 'Chúng ta nên thống nhất về cột mốc tiếp theo trước khi rời cuộc họp.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-on-the-same-page',
+      en: 'on the same page',
+      vi: 'hiểu cùng một vấn đề / thống nhất quan điểm',
+      ipa: '/ɒn ðə seɪm peɪdʒ/',
+      pos: 'idiom',
+      cefr: 'B2',
+      category: 'Idioms',
+      exampleEn: 'Let us make sure everyone is on the same page before we move forward.',
+      exampleVi: 'Hãy đảm bảo mọi người đều thống nhất cách hiểu trước khi tiếp tục.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-move-forward',
+      en: 'move forward',
+      vi: 'tiến lên / tiếp tục triển khai',
+      ipa: '/muːv ˈfɔː.wəd/',
+      pos: 'phrasal verb',
+      cefr: 'B1',
+      category: 'Work',
+      exampleEn: 'Let us move forward with the rollout next Monday.',
+      exampleVi: 'Hãy tiếp tục triển khai kế hoạch vào thứ Hai tới.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-kick-off',
+      en: 'kick off',
+      vi: 'khởi động / bắt đầu',
+      ipa: '/kɪk ɒf/',
+      pos: 'phrasal verb',
+      cefr: 'B2',
+      category: 'Idioms',
+      exampleEn: 'Let us kick off with a small pilot first.',
+      exampleVi: 'Hãy khởi động bằng một bản thử nghiệm nhỏ trước.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-trade-off',
+      en: 'trade-off',
+      vi: 'sự đánh đổi',
+      ipa: '/ˈtreɪd.ɒf/',
+      pos: 'noun',
+      cefr: 'C1',
+      category: 'Work',
+      exampleEn: 'There is always a trade-off between speed and quality.',
+      exampleVi: 'Luôn có sự đánh đổi giữa tốc độ và chất lượng.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-stakeholder',
+      en: 'stakeholder',
+      vi: 'bên liên quan',
+      ipa: '/ˈsteɪkˌhəʊl.dər/',
+      pos: 'noun',
+      cefr: 'B2',
+      category: 'Work',
+      exampleEn: 'We need feedback from all key stakeholders before launch.',
+      exampleVi: 'Chúng ta cần phản hồi từ tất cả các bên liên quan chính trước khi ra mắt.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-wrap-up',
+      en: 'wrap up',
+      vi: 'kết thúc / chốt lại',
+      ipa: '/ræp ʌp/',
+      pos: 'phrasal verb',
+      cefr: 'B2',
+      category: 'Idioms',
+      exampleEn: 'Before we wrap up this meeting, let us review the timeline.',
+      exampleVi: 'Trước khi chốt lại cuộc họp này, hãy xem lại tiến độ.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-follow-up',
+      en: 'follow up',
+      vi: 'theo sát / phản hồi tiếp',
+      ipa: '/ˈfɒl.əʊ ʌp/',
+      pos: 'phrasal verb',
+      cefr: 'B1',
+      category: 'Work',
+      exampleEn: 'I will follow up on this issue after lunch.',
+      exampleVi: 'Tôi sẽ theo sát vấn đề này sau bữa trưa.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-action-item',
+      en: 'action item',
+      vi: 'đầu việc cần làm',
+      ipa: '/ˈæk.ʃən ˈaɪ.təm/',
+      pos: 'noun phrase',
+      cefr: 'B2',
+      category: 'Work',
+      exampleEn: 'Please send the action items to the whole team.',
+      exampleVi: 'Vui lòng gửi danh sách đầu việc cần làm cho cả nhóm.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-break-down',
+      en: 'break down',
+      vi: 'phân tích chi tiết / chia nhỏ',
+      ipa: '/breɪk daʊn/',
+      pos: 'phrasal verb',
+      cefr: 'B2',
+      category: 'Academic',
+      exampleEn: 'Today we will break down the methodology behind this experiment.',
+      exampleVi: 'Hôm nay chúng ta sẽ phân tích chi tiết phương pháp luận của thí nghiệm này.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-methodology',
+      en: 'methodology',
+      vi: 'phương pháp luận',
+      ipa: '/ˌmeθ.əˈdɒl.ə.dʒi/',
+      pos: 'noun',
+      cefr: 'C1',
+      category: 'Academic',
+      exampleEn: 'The paper explains its research methodology clearly.',
+      exampleVi: 'Bài báo trình bày rõ ràng phương pháp luận nghiên cứu.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-empirical-evidence',
+      en: 'empirical evidence',
+      vi: 'bằng chứng thực nghiệm',
+      ipa: '/ɪmˈpɪr.ɪ.kəl ˈev.ɪ.dəns/',
+      pos: 'noun phrase',
+      cefr: 'C1',
+      category: 'Academic',
+      exampleEn: 'Strong claims should be backed by empirical evidence.',
+      exampleVi: 'Các nhận định mạnh cần có bằng chứng thực nghiệm hỗ trợ.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-hypothesis',
+      en: 'hypothesis',
+      vi: 'giả thuyết',
+      ipa: '/haɪˈpɒθ.ə.sɪs/',
+      pos: 'noun',
+      cefr: 'B2',
+      category: 'Academic',
+      exampleEn: 'If the initial hypothesis does not match the data, revise it.',
+      exampleVi: 'Nếu giả thuyết ban đầu không khớp dữ liệu, hãy điều chỉnh nó.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-paradigm-shift',
+      en: 'paradigm shift',
+      vi: 'bước ngoặt tư duy / sự thay đổi mô hình',
+      ipa: '/ˈpær.ə.daɪm ʃɪft/',
+      pos: 'noun phrase',
+      cefr: 'C1',
+      category: 'Academic',
+      exampleEn: 'This discovery triggered a major paradigm shift.',
+      exampleVi: 'Phát hiện này đã tạo ra một bước ngoặt tư duy lớn.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-takeaway',
+      en: 'takeaway',
+      vi: 'điểm cốt lõi cần rút ra',
+      ipa: '/ˈteɪk.ə.weɪ/',
+      pos: 'noun',
+      cefr: 'B2',
+      category: 'Work',
+      exampleEn: 'What is the main takeaway from today’s lecture?',
+      exampleVi: 'Điểm cốt lõi cần rút ra từ bài giảng hôm nay là gì?',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-rule-of-thumb',
+      en: 'rule of thumb',
+      vi: 'nguyên tắc kinh nghiệm',
+      ipa: '/ˌruːl əv ˈθʌm/',
+      pos: 'idiom',
+      cefr: 'C1',
+      category: 'Idioms',
+      exampleEn: 'As a rule of thumb, verify primary sources first.',
+      exampleVi: 'Theo nguyên tắc kinh nghiệm, hãy kiểm chứng nguồn gốc trước.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-deep-dive',
+      en: 'deep dive',
+      vi: 'phân tích chuyên sâu / đào sâu',
+      ipa: '/ˌdiːp ˈdaɪv/',
+      pos: 'noun phrase',
+      cefr: 'B2',
+      category: 'Work',
+      exampleEn: 'Let us do a deep dive into the primary sources.',
+      exampleVi: 'Hãy đào sâu vào các nguồn tài liệu gốc.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-cut-to-the-chase',
+      en: 'cut to the chase',
+      vi: 'đi thẳng vào vấn đề',
+      ipa: '/kʌt tə ðə tʃeɪs/',
+      pos: 'idiom',
+      cefr: 'C1',
+      category: 'Idioms',
+      exampleEn: 'Let us cut to the chase and look at the numbers.',
+      exampleVi: 'Hãy đi thẳng vào vấn đề và xem các con số.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-bottleneck',
+      en: 'bottleneck',
+      vi: 'điểm nghẽn',
+      ipa: '/ˈbɒt.əl.nek/',
+      pos: 'noun',
+      cefr: 'C1',
+      category: 'Work',
+      exampleEn: 'We need to remove the bottleneck in our review workflow.',
+      exampleVi: 'Chúng ta cần gỡ bỏ điểm nghẽn trong quy trình duyệt.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-plot-twist',
+      en: 'plot twist',
+      vi: 'cú ngoặt cốt truyện',
+      ipa: '/ˈplɒt twɪst/',
+      pos: 'noun phrase',
+      cefr: 'B2',
+      category: 'Idioms',
+      exampleEn: 'The plot twist in the final episode surprised everyone.',
+      exampleVi: 'Cú ngoặt cốt truyện ở tập cuối khiến mọi người bất ngờ.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-binge-watch',
+      en: 'binge-watch',
+      vi: 'xem liền một mạch nhiều tập',
+      ipa: '/ˈbɪndʒ.wɒtʃ/',
+      pos: 'verb',
+      cefr: 'B2',
+      category: 'Idioms',
+      exampleEn: 'I stayed up late to binge-watch the new documentary.',
+      exampleVi: 'Tôi đã thức khuya để xem liền một mạch bộ phim tài liệu mới.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-behind-the-scenes',
+      en: 'behind the scenes',
+      vi: 'hậu trường / phía sau ống kính',
+      ipa: '/bɪˌhaɪnd ðə ˈsiːnz/',
+      pos: 'idiom',
+      cefr: 'B2',
+      category: 'Idioms',
+      exampleEn: 'The behind the scenes craftsmanship really stands out.',
+      exampleVi: 'Sự chăm chút hậu trường thực sự rất nổi bật.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    },
+    {
+      id: 'core-soundtrack',
+      en: 'soundtrack',
+      vi: 'nhạc phim',
+      ipa: '/ˈsaʊnd.træk/',
+      pos: 'noun',
+      cefr: 'B1',
+      category: 'Conversation',
+      exampleEn: 'The soundtrack elevates every emotional moment in the film.',
+      exampleVi: 'Phần nhạc phim nâng tầm mọi khoảnh khắc cảm xúc trong phim.',
+      source: 'EarFlow Core',
+      license: 'CC BY-SA 4.0'
+    }
+  ];
+
+  const DEMO_SCENARIOS = {
+    Conversation: [
+      {
+        sourceLang: 'en',
+        targetLang: 'vi',
+        source: 'When you start a new project, the first thing you need is a clear direction.',
+        offlineTranslation: 'Khi bắt đầu một dự án mới, điều đầu tiên bạn cần là một định hướng rõ ràng.'
+      },
+      {
+        sourceLang: 'vi',
+        targetLang: 'en',
+        source: 'Trước khi kết thúc cuộc họp, chúng ta nên thống nhất về cột mốc tiếp theo và các bên liên quan.',
+        offlineTranslation: 'Before we wrap up this meeting, we should align on the next milestone and the stakeholders.'
+      },
+      {
+        sourceLang: 'en',
+        targetLang: 'vi',
+        source: 'Let’s make sure everyone is on the same page before we move forward with the rollout.',
+        offlineTranslation: 'Hãy đảm bảo mọi người đều hiểu cùng một vấn đề trước khi chúng ta tiếp tục triển khai.'
+      },
+      {
+        sourceLang: 'vi',
+        targetLang: 'en',
+        source: 'Tôi sẽ theo sát vấn đề này và gửi các đầu việc cần làm cho nhóm sau khi ăn trưa.',
+        offlineTranslation: 'I will follow up on this issue and send the action items to the team after lunch.'
+      },
+      {
+        sourceLang: 'en',
+        targetLang: 'vi',
+        source: 'There is always a trade-off between speed and quality, so let’s kick off with a small pilot.',
+        offlineTranslation: 'Luôn có sự đánh đổi giữa tốc độ và chất lượng, vì vậy hãy khởi động bằng một bản thử nghiệm nhỏ.'
+      }
+    ],
+    Lecture: [
+      {
+        sourceLang: 'en',
+        targetLang: 'vi',
+        source: 'Today we will break down the methodology behind this experiment and review the empirical evidence.',
+        offlineTranslation: 'Hôm nay chúng ta sẽ phân tích chi tiết phương pháp luận đằng sau thí nghiệm này và xem xét bằng chứng thực nghiệm.'
+      },
+      {
+        sourceLang: 'vi',
+        targetLang: 'en',
+        source: 'Nếu giả thuyết ban đầu không khớp với dữ liệu thực tế, chúng ta cần đánh giá lại mô hình.',
+        offlineTranslation: 'If the initial hypothesis does not match the observed data, we need to re-evaluate the model.'
+      },
+      {
+        sourceLang: 'en',
+        targetLang: 'vi',
+        source: 'This discovery triggered a major paradigm shift in how researchers think about neural networks.',
+        offlineTranslation: 'Phát hiện này đã tạo ra một bước ngoặt tư duy lớn trong cách các nhà nghiên cứu nhìn nhận mạng nơ-ron.'
+      },
+      {
+        sourceLang: 'vi',
+        targetLang: 'en',
+        source: 'Điểm cốt lõi cần rút ra từ bài giảng hôm nay là luôn phân biệt rõ tương quan và nhân quả.',
+        offlineTranslation: 'The key takeaway from today’s lecture is to always distinguish correlation from causation.'
+      },
+      {
+        sourceLang: 'en',
+        targetLang: 'vi',
+        source: 'As a rule of thumb, do a deep dive into the primary sources before citing any secondary summary.',
+        offlineTranslation: 'Theo nguyên tắc kinh nghiệm, hãy đào sâu vào các nguồn tài liệu gốc trước khi trích dẫn bất kỳ bản tóm tắt thứ cấp nào.'
+      }
+    ],
+    Media: [
+      {
+        sourceLang: 'en',
+        targetLang: 'vi',
+        source: 'This documentary comes once in a blue moon, and its silver lining will make sense to every viewer in the long run.',
+        offlineTranslation: 'Bộ phim tài liệu này hiếm có khó tìm, và tia hy vọng ở cuối phim sẽ trở nên rất hợp lý với mọi khán giả về lâu dài.'
+      },
+      {
+        sourceLang: 'vi',
+        targetLang: 'en',
+        source: 'Cú ngoặt cốt truyện ở tập cuối thật sự khiến toàn bộ khán giả bất ngờ.',
+        offlineTranslation: 'The plot twist in the final episode really caught the entire audience off guard.'
+      },
+      {
+        sourceLang: 'en',
+        targetLang: 'vi',
+        source: 'Let’s figure out why the soundtrack and visual context never cut corners in any scene.',
+        offlineTranslation: 'Hãy cùng tìm hiểu lý do vì sao phần nhạc phim và bối cảnh hình ảnh không bao giờ làm ẩu ở bất kỳ phân cảnh nào.'
+      },
+      {
+        sourceLang: 'vi',
+        targetLang: 'en',
+        source: 'Tập podcast hôm nay bàn về điểm nghẽn sáng tạo và cách nghệ sĩ vượt qua áp lực.',
+        offlineTranslation: 'Today’s podcast episode discusses creative bottlenecks and how artists overcome pressure.'
+      },
+      {
+        sourceLang: 'en',
+        targetLang: 'vi',
+        source: 'If you want the main takeaway from this interview, consistency always beats overnight hype.',
+        offlineTranslation: 'Nếu bạn muốn rút ra điểm cốt lõi từ cuộc phỏng vấn này, sự bền bỉ luôn thắng cơn sốt nhất thời.'
+      }
+    ]
+  };
+
+  const EXTRA_OFFLINE_PHRASEBOOK = [
+    ['hello', 'xin chào'],
+    ['hi', 'chào bạn'],
+    ['hi there', 'chào bạn nhé'],
+    ['good morning', 'chào buổi sáng'],
+    ['good afternoon', 'chào buổi chiều'],
+    ['good evening', 'chào buổi tối'],
+    ['good night', 'chúc ngủ ngon'],
+    ['thank you', 'cảm ơn bạn'],
+    ['thank you very much', 'cảm ơn bạn rất nhiều'],
+    ['thanks a lot', 'cảm ơn nhiều nhé'],
+    ['you are welcome', 'không có gì'],
+    ['excuse me', 'xin lỗi cho tôi hỏi'],
+    ['sorry about that', 'xin lỗi về điều đó'],
+    ['i am sorry', 'tôi xin lỗi'],
+    ['how are you', 'bạn khỏe không'],
+    ['how are you doing', 'dạo này bạn thế nào'],
+    ['i am fine', 'tôi khỏe'],
+    ['i am good', 'tôi ổn'],
+    ['nice to meet you', 'rất vui được gặp bạn'],
+    ['see you later', 'hẹn gặp lại sau'],
+    ['see you tomorrow', 'hẹn gặp lại ngày mai'],
+    ['see you soon', 'hẹn sớm gặp lại'],
+    ['have a nice day', 'chúc bạn một ngày tốt lành'],
+    ['do you speak english', 'bạn có nói tiếng Anh không'],
+    ['do you speak vietnamese', 'bạn có nói tiếng Việt không'],
+    ['i speak a little english', 'tôi nói được một chút tiếng Anh'],
+    ['i speak vietnamese', 'tôi nói tiếng Việt'],
+    ['i am from vietnam', 'tôi đến từ Việt Nam'],
+    ['where are you from', 'bạn đến từ đâu'],
+    ['what is your name', 'bạn tên là gì'],
+    ['my name is', 'tên tôi là'],
+    ['can you help me', 'bạn có thể giúp tôi không'],
+    ['could you help me', 'bạn có thể giúp tôi được không'],
+    ['i need help', 'tôi cần giúp đỡ'],
+    ['let me know when you are ready to start', 'hãy cho tôi biết khi bạn sẵn sàng bắt đầu'],
+    ['can you repeat that please', 'bạn có thể nhắc lại điều đó được không'],
+    ['could you repeat that', 'bạn có thể nhắc lại câu đó được không'],
+    ['please speak slowly', 'vui lòng nói chậm lại'],
+    ['please speak more slowly', 'vui lòng nói chậm hơn một chút'],
+    ['could you speak a bit slower', 'bạn có thể nói chậm lại một chút được không'],
+    ['what do you think', 'bạn nghĩ sao'],
+    ['what do you mean', 'ý bạn là gì'],
+    ['that makes sense', 'nghe rất hợp lý'],
+    ['i agree with you', 'tôi đồng ý với bạn'],
+    ['i understand', 'tôi hiểu rồi'],
+    ['i do not understand', 'tôi không hiểu'],
+    ["i don't understand", 'tôi không hiểu'],
+    ['i do not know', 'tôi không biết'],
+    ["i don't know", 'tôi không biết'],
+    ['i am not sure', 'tôi không chắc lắm'],
+    ['let us get started', 'chúng ta bắt đầu nhé'],
+    ["let's get started", 'chúng ta bắt đầu nhé'],
+    ["let's go", 'chúng ta đi thôi'],
+    ['let us take a short break', 'chúng ta nghỉ giải lao một chút nhé'],
+    ['do you have any questions', 'bạn có câu hỏi nào không'],
+    ['where is the nearest station', 'nhà ga gần nhất ở đâu'],
+    ['where is the restroom', 'nhà vệ sinh ở đâu'],
+    ['where is the airport', 'sân bay ở đâu'],
+    ['where is the hotel', 'khách sạn ở đâu'],
+    ['how much does this cost', 'cái này giá bao nhiêu'],
+    ['how much is this', 'cái này bao nhiêu tiền'],
+    ['can i have the bill please', 'cho tôi xin hóa đơn nhé'],
+    ['can i pay by card', 'tôi có thể thanh toán bằng thẻ không'],
+    ['what time is it', 'bây giờ là mấy giờ'],
+    ['how long does it take', 'mất khoảng bao lâu'],
+    ['please wait a moment', 'vui lòng đợi một chút'],
+    ['one moment please', 'xin vui lòng đợi một lát'],
+    ['no problem', 'không vấn đề gì'],
+    ['sounds good', 'nghe ổn đấy'],
+    ['take your time', 'cứ từ từ nhé'],
+    ['welcome to vietnam', 'chào mừng đến Việt Nam'],
+    ['how do you say this in vietnamese', 'câu này nói bằng tiếng Việt như thế nào'],
+    ['i am learning english', 'tôi đang học tiếng Anh']
+  ];
+
+  const CORE_EN_VI_TOKENS = {
+    'a little': 'một chút',
+    'right now': 'ngay bây giờ',
+    'of course': 'tất nhiên rồi',
+    'thank you': 'cảm ơn bạn',
+    'excuse me': 'xin lỗi',
+    'very much': 'rất nhiều',
+    'how much': 'bao nhiêu',
+    'how many': 'bao nhiêu',
+    'what time': 'mấy giờ',
+    'my name': 'tên tôi',
+    'your name': 'tên bạn',
+    'english': 'tiếng Anh',
+    'vietnamese': 'tiếng Việt',
+    'japanese': 'tiếng Nhật',
+    'korean': 'tiếng Hàn',
+    'chinese': 'tiếng Trung',
+    'french': 'tiếng Pháp',
+    'vietnam': 'Việt Nam',
+    i: 'tôi',
+    me: 'tôi',
+    my: 'của tôi',
+    we: 'chúng ta',
+    us: 'chúng ta',
+    our: 'của chúng ta',
+    you: 'bạn',
+    your: 'của bạn',
+    they: 'họ',
+    them: 'họ',
+    their: 'của họ',
+    he: 'anh ấy',
+    him: 'anh ấy',
+    his: 'của anh ấy',
+    she: 'cô ấy',
+    her: 'cô ấy',
+    it: 'nó',
+    this: 'này',
+    that: 'đó',
+    these: 'những điều này',
+    those: 'những điều đó',
+    here: 'ở đây',
+    there: 'ở đó',
+    where: 'ở đâu',
+    what: 'gì',
+    who: 'ai',
+    why: 'tại sao',
+    how: 'như thế nào',
+    yes: 'vâng',
+    no: 'không',
+    not: 'không',
+    maybe: 'có thể',
+    everyone: 'mọi người',
+    someone: 'ai đó',
+    anyone: 'bất kỳ ai',
+    nothing: 'không có gì',
+    something: 'một điều gì đó',
+    everything: 'mọi thứ',
+    today: 'hôm nay',
+    tomorrow: 'ngày mai',
+    yesterday: 'hôm qua',
+    now: 'bây giờ',
+    soon: 'sớm',
+    later: 'sau',
+    before: 'trước khi',
+    after: 'sau khi',
+    when: 'khi',
+    while: 'trong khi',
+    because: 'bởi vì',
+    if: 'nếu',
+    but: 'nhưng',
+    and: 'và',
+    or: 'hoặc',
+    so: 'vì vậy',
+    with: 'với',
+    without: 'không có',
+    about: 'về',
+    between: 'giữa',
+    for: 'cho',
+    from: 'từ',
+    into: 'vào',
+    very: 'rất',
+    really: 'thật sự',
+    also: 'cũng',
+    still: 'vẫn',
+    already: 'đã rồi',
+    just: 'chỉ',
+    only: 'chỉ',
+    again: 'lại',
+    more: 'hơn',
+    less: 'ít hơn',
+    many: 'nhiều',
+    much: 'nhiều',
+    some: 'một vài',
+    any: 'bất kỳ',
+    all: 'tất cả',
+    every: 'mỗi',
+    need: 'cần',
+    want: 'muốn',
+    like: 'thích',
+    love: 'yêu thích',
+    should: 'nên',
+    must: 'phải',
+    can: 'có thể',
+    could: 'có thể',
+    will: 'sẽ',
+    would: 'sẽ',
+    have: 'có',
+    has: 'có',
+    had: 'đã có',
+    is: 'là',
+    are: 'là',
+    am: 'là',
+    was: 'đã là',
+    were: 'đã là',
+    start: 'bắt đầu',
+    finish: 'hoàn thành',
+    stop: 'dừng lại',
+    agree: 'thống nhất',
+    think: 'nghĩ',
+    know: 'biết',
+    understand: 'hiểu',
+    remember: 'nhớ',
+    forget: 'quên',
+    review: 'xem xét',
+    discuss: 'thảo luận',
+    send: 'gửi',
+    check: 'kiểm tra',
+    help: 'giúp',
+    work: 'làm việc',
+    study: 'học tập',
+    learn: 'học',
+    listen: 'nghe',
+    hear: 'nghe thấy',
+    speak: 'nói',
+    talk: 'nói chuyện',
+    say: 'nói',
+    tell: 'kể cho',
+    ask: 'hỏi',
+    repeat: 'nhắc lại',
+    translate: 'dịch',
+    mean: 'có nghĩa là',
+    read: 'đọc',
+    write: 'viết',
+    go: 'đi',
+    come: 'đến',
+    see: 'thấy',
+    look: 'nhìn',
+    watch: 'xem',
+    eat: 'ăn',
+    drink: 'uống',
+    buy: 'mua',
+    pay: 'thanh toán',
+    cost: 'có giá',
+    live: 'sống',
+    stay: 'ở lại',
+    open: 'mở',
+    close: 'đóng',
+    wait: 'đợi',
+    call: 'gọi',
+    give: 'đưa cho',
+    take: 'lấy',
+    find: 'tìm thấy',
+    use: 'sử dụng',
+    try: 'thử',
+    feel: 'cảm thấy',
+    leave: 'rời đi',
+    keep: 'giữ',
+    show: 'cho xem',
+    play: 'chơi',
+    run: 'chạy',
+    move: 'di chuyển',
+    meet: 'gặp',
+    change: 'thay đổi',
+    follow: 'theo dõi',
+    new: 'mới',
+    old: 'cũ',
+    good: 'tốt',
+    great: 'tuyệt vời',
+    nice: 'tốt đẹp',
+    bad: 'tệ',
+    fine: 'ổn',
+    okay: 'ổn',
+    happy: 'vui',
+    busy: 'bận',
+    free: 'miễn phí',
+    easy: 'dễ',
+    hard: 'khó',
+    difficult: 'khó',
+    simple: 'đơn giản',
+    big: 'lớn',
+    small: 'nhỏ',
+    near: 'gần',
+    far: 'xa',
+    hot: 'nóng',
+    cold: 'lạnh',
+    important: 'quan trọng',
+    clear: 'rõ ràng',
+    ready: 'sẵn sàng',
+    fast: 'nhanh',
+    slow: 'chậm',
+    slowly: 'chậm lại',
+    project: 'dự án',
+    meeting: 'cuộc họp',
+    team: 'nhóm',
+    plan: 'kế hoạch',
+    goal: 'mục tiêu',
+    problem: 'vấn đề',
+    issue: 'vấn đề',
+    question: 'câu hỏi',
+    answer: 'câu trả lời',
+    idea: 'ý tưởng',
+    data: 'dữ liệu',
+    model: 'mô hình',
+    research: 'nghiên cứu',
+    lecture: 'bài giảng',
+    experiment: 'thí nghiệm',
+    speed: 'tốc độ',
+    quality: 'chất lượng',
+    time: 'thời gian',
+    day: 'ngày',
+    night: 'đêm',
+    morning: 'buổi sáng',
+    afternoon: 'buổi chiều',
+    evening: 'buổi tối',
+    week: 'tuần',
+    month: 'tháng',
+    year: 'năm',
+    hour: 'giờ',
+    minute: 'phút',
+    phone: 'điện thoại',
+    water: 'nước',
+    food: 'đồ ăn',
+    coffee: 'cà phê',
+    hotel: 'khách sạn',
+    airport: 'sân bay',
+    station: 'nhà ga',
+    bathroom: 'nhà vệ sinh',
+    restroom: 'nhà vệ sinh',
+    toilet: 'nhà vệ sinh',
+    hospital: 'bệnh viện',
+    restaurant: 'nhà hàng',
+    pharmacy: 'hiệu thuốc',
+    bank: 'ngân hàng',
+    market: 'chợ',
+    exit: 'lối ra',
+    entrance: 'lối vào',
+    bus: 'xe buýt',
+    train: 'tàu hỏa',
+    taxi: 'taxi',
+    wifi: 'wifi',
+    password: 'mật khẩu',
+    menu: 'thực đơn',
+    bill: 'hóa đơn',
+    doctor: 'bác sĩ',
+    police: 'cảnh sát',
+    address: 'địa chỉ',
+    street: 'đường',
+    name: 'tên',
+    number: 'số',
+    room: 'phòng',
+    price: 'giá',
+    money: 'tiền',
+    ticket: 'vé',
+    friend: 'bạn bè',
+    family: 'gia đình',
+    home: 'nhà',
+    office: 'văn phòng',
+    school: 'trường học',
+    city: 'thành phố',
+    country: 'đất nước',
+    next: 'tiếp theo',
+    first: 'đầu tiên',
+    always: 'luôn luôn',
+    never: 'không bao giờ',
+    please: 'vui lòng',
+    sorry: 'xin lỗi',
+    thanks: 'cảm ơn'
+  };
+
+  const CORE_VI_EN_TOKENS = {
+    'xin chào': 'hello',
+    'chào bạn': 'hello',
+    'cảm ơn': 'thank you',
+    'xin lỗi': 'sorry',
+    'không có gì': 'you are welcome',
+    'tiếng anh': 'English',
+    'tiếng việt': 'Vietnamese',
+    'việt nam': 'Vietnam',
+    'chúng ta': 'we',
+    'chúng tôi': 'we',
+    'tôi': 'I',
+    'bạn': 'you',
+    'mọi người': 'everyone',
+    'hôm nay': 'today',
+    'ngày mai': 'tomorrow',
+    'hôm qua': 'yesterday',
+    'bây giờ': 'now',
+    'trước khi': 'before',
+    'sau khi': 'after',
+    'bởi vì': 'because',
+    'vì vậy': 'so',
+    'nhưng': 'but',
+    'nếu': 'if',
+    'và': 'and',
+    'hoặc': 'or',
+    'cần': 'need',
+    'muốn': 'want',
+    'thích': 'like',
+    'nên': 'should',
+    'phải': 'must',
+    'có thể': 'can',
+    'sẽ': 'will',
+    'bắt đầu': 'start',
+    'kết thúc': 'finish',
+    'thống nhất': 'align on',
+    'kiểm tra': 'check',
+    'xem xét': 'review',
+    'thảo luận': 'discuss',
+    'gửi': 'send',
+    'giúp': 'help',
+    'nói': 'speak',
+    'nghe': 'listen',
+    'dịch': 'translate',
+    'hiểu': 'understand',
+    'biết': 'know',
+    'dự án': 'project',
+    'cuộc họp': 'meeting',
+    'nhóm': 'team',
+    'kế hoạch': 'plan',
+    'mục tiêu': 'goal',
+    'vấn đề': 'issue',
+    'câu hỏi': 'question',
+    'dữ liệu': 'data',
+    'mô hình': 'model',
+    'bài giảng': 'lecture',
+    'thí nghiệm': 'experiment',
+    'tốc độ': 'speed',
+    'chất lượng': 'quality',
+    'thời gian': 'time',
+    'khách sạn': 'hotel',
+    'sân bay': 'airport',
+    'nhà vệ sinh': 'bathroom',
+    'bệnh viện': 'hospital',
+    'nhà hàng': 'restaurant',
+    'điện thoại': 'phone',
+    'bạn khỏe không': 'how are you',
+    'khỏe không': 'how are you',
+    'bao nhiêu tiền': 'how much',
+    'tiếp theo': 'next',
+    'quan trọng': 'important',
+    'rõ ràng': 'clear',
+    'sẵn sàng': 'ready',
+    'mới': 'new'
+  };
+
+  const VI_DIACRITIC_RE =
+    /[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/gi;
+
+  const VI_FUNCTION_WORDS = new Set([
+    'khong', 'cua', 'nhung', 'chung', 'duoc', 'nguoi', 'trong', 'voi', 'cho', 'toi',
+    'nay', 'khi', 'nen', 'cuoc', 'truoc', 'sau', 'nhieu', 'viec', 'xin', 'chao',
+    'biet', 'chieu', 'ngay', 'hom', 'nhu', 'nao', 'cac', 'phai', 'dang',
+    'minh', 'chua', 'roi', 'giup', 'tieng', 'viet', 'thao', 'luan', 'nghe', 'dich'
+  ]);
+
+  const EN_FUNCTION_WORDS = new Set([
+    'the', 'and', 'is', 'are', 'was', 'were', 'to', 'of', 'in', 'that', 'you', 'we',
+    'they', 'for', 'with', 'this', 'before', 'after', 'when', 'let', 'make', 'sure',
+    'should', 'would', 'could', 'have', 'has', 'had', 'from', 'about', 'what', 'how',
+    'why', 'where', 'who', 'which', 'today', 'there', 'always', 'between', 'into',
+    'your', 'our', 'will', 'can', 'not', 'please', 'turn', 'on', 'off', 'microphone',
+    'my', 'me', 'he', 'she', 'it', 'do', 'does', 'did', 'been', 'hello', 'thanks',
+    'thank', 'start', 'stop', 'audio', 'sound'
+  ]);
+
+  const STYLE_PROMPTS = {
+    natural: 'Use natural, conversational spoken phrasing that sounds clear when read aloud.',
+    work: 'Use concise, professional workplace terminology suitable for meetings and product discussions.',
+    academic: 'Use accurate academic and technical terminology suitable for lectures and research talks.'
+  };
+
+  function normalizeText(str) {
+    return String(str || '')
+      .normalize('NFC')
+      .replace(/[’‘`]/g, "'")
+      .replace(/[“”]/g, '"')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function normalizeForMatch(str) {
+    return normalizeText(str)
+      .toLowerCase()
+      .replace(/[.,!?;:()[\]{}"…—–]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function detectLanguage(text) {
+    const clean = normalizeText(text);
+    if (!clean) return 'en';
+
+    const diacriticMatches = clean.match(VI_DIACRITIC_RE);
+    const diacriticCount = diacriticMatches ? diacriticMatches.length : 0;
+    if (diacriticCount >= 2) return 'vi';
+    if (diacriticCount === 1 && clean.length <= 24) return 'vi';
+
+    const norm = normalizeForMatch(clean);
+    const words = norm.split(' ').filter(Boolean);
+    let viScore = diacriticCount * 2;
+    let enScore = 0;
+
+    if (/\b(cam on|xin chao|chung ta|khong co|duoc khong)\b/.test(norm)) {
+      viScore += 2.4;
+    }
+
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      if (VI_FUNCTION_WORDS.has(w)) viScore += 1.2;
+      if (EN_FUNCTION_WORDS.has(w)) enScore += 1.2;
+    }
+
+    if (viScore > enScore && viScore >= 1.2) return 'vi';
+    return 'en';
+  }
+
+  function buildTermRegex(term, isEnglish) {
+    const escaped = escapeRegex(term);
+    if (isEnglish) {
+      // Allow optional plural / simple verb suffix on the final English word (e.g., milestones, stakeholders, bottlenecks)
+      const withMorph = `${escaped}(?:s|es|ed|ing)?`;
+      return new RegExp(`(^|[^a-z0-9])${withMorph}(?=$|[^a-z0-9])`, 'i');
+    }
+    return new RegExp(`(^|[\\s.,!?;:()\\[\\]"'“”‘’—–-])${escaped}(?=$|[\\s.,!?;:()\\[\\]"'“”‘’—–-])`, 'i');
+  }
+
+  function findGlossaryHits(text, vocabList) {
+    const clean = normalizeText(text);
+    if (!clean || !Array.isArray(vocabList) || vocabList.length === 0) return [];
+
+    const lowerClean = clean.toLowerCase();
+    const candidates = [];
+
+    for (let i = 0; i < vocabList.length; i++) {
+      const entry = vocabList[i];
+      if (!entry || !entry.en || !entry.vi) continue;
+
+      const enTerm = normalizeText(entry.en).toLowerCase();
+      if (enTerm.length >= 2) {
+        candidates.push({
+          entry,
+          term: enTerm,
+          isEnglish: true,
+          length: enTerm.length
+        });
+      }
+
+      const viParts = String(entry.vi)
+        .split(/[\/;,]/)
+        .map(part => normalizeText(part).toLowerCase())
+        .filter(part => part.length >= 3);
+
+      for (let j = 0; j < viParts.length; j++) {
+        candidates.push({
+          entry,
+          term: viParts[j],
+          isEnglish: false,
+          length: viParts[j].length
+        });
+      }
+    }
+
+    // Prioritize longer phrases first so multi-word idioms win over single tokens
+    candidates.sort((a, b) => b.length - a.length);
+
+    const occupied = [];
+    const seenIds = new Set();
+    const hits = [];
+
+    for (let i = 0; i < candidates.length; i++) {
+      const item = candidates[i];
+      const dedupeKey = item.entry.id || item.entry.en.toLowerCase();
+      if (seenIds.has(dedupeKey)) continue;
+
+      const regex = buildTermRegex(item.term, item.isEnglish);
+      const match = regex.exec(lowerClean);
+      if (!match) continue;
+
+      const leadingLen = match[1] ? match[1].length : 0;
+      const start = match.index + leadingLen;
+      const end = match.index + match[0].length;
+
+      let overlaps = false;
+      for (let k = 0; k < occupied.length; k++) {
+        if (start < occupied[k][1] && end > occupied[k][0]) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (overlaps) continue;
+
+      occupied.push([start, end]);
+      seenIds.add(dedupeKey);
+      hits.push({
+        ...item.entry,
+        matchedTerm: clean.slice(start, end),
+        matchIndex: start
+      });
+    }
+
+    hits.sort((a, b) => a.matchIndex - b.matchIndex);
+    return hits;
+  }
+
+  // Build lookup map from DEMO_SCENARIOS + EXTRA_OFFLINE_PHRASEBOOK
+  const offlineEnToViMap = new Map();
+  const offlineViToEnMap = new Map();
+
+  Object.keys(DEMO_SCENARIOS).forEach(modeKey => {
+    DEMO_SCENARIOS[modeKey].forEach(item => {
+      const srcNorm = normalizeForMatch(item.source);
+      const dstNorm = normalizeForMatch(item.offlineTranslation);
+      if (item.sourceLang === 'en') {
+        offlineEnToViMap.set(srcNorm, item.offlineTranslation);
+        offlineViToEnMap.set(dstNorm, item.source);
+      } else {
+        offlineViToEnMap.set(srcNorm, item.offlineTranslation);
+        offlineEnToViMap.set(dstNorm, item.source);
+      }
+    });
+  });
+
+  EXTRA_OFFLINE_PHRASEBOOK.forEach(([enText, viText]) => {
+    offlineEnToViMap.set(normalizeForMatch(enText), viText);
+    offlineViToEnMap.set(normalizeForMatch(viText), enText);
+  });
+
+  function capitalizeFirst(str) {
+    if (!str) return '';
+    return str.charAt(0).toUpperCase() + str.slice(1);
+  }
+
+  function replaceOfflineTokens(segment, sourceLang, vocabList) {
+    const replacements = [];
+    const list = Array.isArray(vocabList) ? vocabList : FALLBACK_VOCAB_ENTRIES;
+
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
+      if (!entry || !entry.en || !entry.vi) continue;
+      if (sourceLang === 'en') {
+        const primaryVi = String(entry.vi).split('/')[0].trim();
+        replacements.push({ src: normalizeText(entry.en).toLowerCase(), dst: primaryVi, isEn: true });
+      } else {
+        const viVariants = String(entry.vi)
+          .split(/[\/;,]/)
+          .map(s => normalizeText(s).toLowerCase())
+          .filter(s => s.length >= 2);
+        viVariants.forEach(v => {
+          replacements.push({ src: v, dst: entry.en, isEn: false });
+        });
+      }
+    }
+
+    const tokenDict = sourceLang === 'en' ? CORE_EN_VI_TOKENS : CORE_VI_EN_TOKENS;
+    Object.keys(tokenDict).forEach(k => {
+      replacements.push({ src: k, dst: tokenDict[k], isEn: sourceLang === 'en' });
+    });
+
+    replacements.sort((a, b) => b.src.length - a.src.length);
+
+    let working = segment;
+    const placeholders = [];
+    let replacedCount = 0;
+
+    for (let i = 0; i < replacements.length; i++) {
+      const rep = replacements[i];
+      if (!rep.src || rep.src.length < 1) continue;
+      const re = buildTermRegex(rep.src, rep.isEn);
+      if (re.test(working)) {
+        working = working.replace(re, (full, lead) => {
+          const tokenId = `@@EF${placeholders.length}@@`;
+          placeholders.push(rep.dst);
+          replacedCount++;
+          return `${lead || ''}${tokenId}`;
+        });
+      }
+    }
+
+    let assembled = working.replace(/@@EF(\d+)@@/g, (_, idx) => placeholders[Number(idx)] || '');
+    if (sourceLang === 'en') {
+      // Remove untranslated English articles / helper words that look awkward in Vietnamese output
+      assembled = assembled
+        .replace(/\b(?:the|a|an)\s+/gi, '')
+        .replace(/\bdo\s+bạn\b/gi, 'bạn có')
+        .replace(/\s+([?.!,])/g, '$1');
+    }
+    assembled = assembled.replace(/\s+/g, ' ').trim();
+    return { text: assembled, replacedCount };
+  }
+
+  function applyOfflineGrammarPatterns(clean, sourceLang, targetLang, vocabList) {
+    const stripped = clean.replace(/[.…?!]+$/g, '').trim();
+    if (!stripped) return null;
+
+    if (sourceLang === 'en' && targetLang === 'vi') {
+      const patterns = [
+        { re: /^do you (?:know how to )?(.+)$/i, build: inner => `Bạn có ${inner} không?` },
+        { re: /^does (he|she|it) (.+)$/i, build: (inner, m) => `${m[1].toLowerCase() === 'he' ? 'Anh ấy' : m[1].toLowerCase() === 'she' ? 'Cô ấy' : 'Nó'} có ${inner} không?`, group: 2 },
+        { re: /^did you (.+)$/i, build: inner => `Bạn đã ${inner} chưa?` },
+        { re: /^(?:can|could) you (.+?)(?:,?\s*please)?$/i, build: inner => `Bạn có thể ${inner} không?` },
+        { re: /^would you like (?:to )?(.+)$/i, build: inner => `Bạn có muốn ${inner} không?` },
+        { re: /^will you (.+)$/i, build: inner => `Bạn sẽ ${inner} chứ?` },
+        { re: /^are you (.+)$/i, build: inner => `Bạn có đang ${inner} không?` },
+        { re: /^(?:what is|what's) (.+)$/i, build: inner => `${capitalizeFirst(inner)} là gì?` },
+        { re: /^(?:where is|where's) (.+)$/i, build: inner => `${capitalizeFirst(inner)} ở đâu?` },
+        { re: /^how much (?:is|does) (.+?)(?: cost)?$/i, build: inner => `${capitalizeFirst(inner)} giá bao nhiêu?` },
+        { re: /^i (?:don't|do not) (.+)$/i, build: inner => `Tôi không ${inner}.` },
+        { re: /^i (?:can't|cannot) (.+)$/i, build: inner => `Tôi không thể ${inner}.` },
+        { re: /^(?:i want to|i'd like to|i would like to) (.+)$/i, build: inner => `Tôi muốn ${inner}.` },
+        { re: /^i need (?:to )?(.+)$/i, build: inner => `Tôi cần ${inner}.` },
+        { re: /^please (.+)$/i, build: inner => `Vui lòng ${inner}.` }
+      ];
+      for (let i = 0; i < patterns.length; i++) {
+        const p = patterns[i];
+        const m = stripped.match(p.re);
+        if (m) {
+          const rawInner = m[p.group || 1].trim();
+          const tr = replaceOfflineTokens(rawInner, 'en', vocabList);
+          return p.build(tr.text, m).replace(/\s+/g, ' ').trim();
+        }
+      }
+    }
+
+    if (sourceLang === 'vi' && targetLang === 'en') {
+      const patterns = [
+        { re: /^bạn có thể (.+?)(?:\s+không|\s+được không)?$/i, build: inner => `Can you ${inner}?` },
+        { re: /^bạn có (.+?)\s+không$/i, build: inner => `Do you ${inner}?` },
+        { re: /^(.+?)\s+ở đâu$/i, build: inner => `Where is ${inner}?` },
+        { re: /^tôi không (.+)$/i, build: inner => `I do not ${inner}.` }
+      ];
+      for (let i = 0; i < patterns.length; i++) {
+        const p = patterns[i];
+        const m = stripped.match(p.re);
+        if (m) {
+          const tr = replaceOfflineTokens(m[1].trim(), 'vi', vocabList);
+          return p.build(tr.text, m).replace(/\s+/g, ' ').trim();
+        }
+      }
+    }
+    return null;
+  }
+
+  function translateOfflineFallback(text, sourceLang, targetLang, vocabList, glossaryHits) {
+    const clean = normalizeText(text);
+    const norm = normalizeForMatch(clean);
+
+    // 1. Exact phrasebook match (covers all Demo scenarios & common expressions, ignoring trailing .../?/!)
+    if (sourceLang === 'en' && targetLang === 'vi' && offlineEnToViMap.has(norm)) {
+      return capitalizeFirst(offlineEnToViMap.get(norm));
+    }
+    if (sourceLang === 'vi' && targetLang === 'en' && offlineViToEnMap.has(norm)) {
+      return capitalizeFirst(offlineViToEnMap.get(norm)).replace(/\benglish\b/g, 'English').replace(/\bvietnamese\b/g, 'Vietnamese');
+    }
+
+    // 2. Exact match against vocabulary pack / personal glossary
+    if (Array.isArray(vocabList)) {
+      for (let i = 0; i < vocabList.length; i++) {
+        const entry = vocabList[i];
+        if (!entry || !entry.en || !entry.vi) continue;
+        if (sourceLang === 'en' && normalizeForMatch(entry.en) === norm) {
+          return capitalizeFirst(entry.vi);
+        }
+        if (sourceLang === 'vi') {
+          const viVariants = String(entry.vi).split(/[\/;,]/).map(normalizeForMatch);
+          if (viVariants.includes(norm)) {
+            return capitalizeFirst(entry.en);
+          }
+        }
+      }
+    }
+
+    // 3. Grammar sentence-structure translation (prevents half-translated Vietlish like "Do bạn nói English")
+    const patterned = applyOfflineGrammarPatterns(clean, sourceLang, targetLang, vocabList);
+    if (patterned) {
+      return capitalizeFirst(patterned);
+    }
+
+    // 4. Phrase + Glossary + Core dictionary replacement (longest matches first)
+    const replaced = replaceOfflineTokens(clean, sourceLang, vocabList);
+    if (replaced.replacedCount > 0) {
+      return capitalizeFirst(replaced.text);
+    }
+
+    // 5. Never prepend "[Bản dịch offline cơ bản]" so TTS speaks cleanly without robotic prefix
+    return clean;
+  }
+
+  // Tier 2b: Built-in Free Neural Translator on Vercel (/api/translate, zero API key required)
+  async function tryServerFreeTranslate(text, sourceLang, targetLang) {
+    if (typeof fetch !== 'function' || typeof globalScope === 'undefined') return null;
+    const loc = globalScope.location;
+    if (!loc || (loc.protocol !== 'http:' && loc.protocol !== 'https:')) return null;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timerId = controller ? setTimeout(() => controller.abort(), 5000) : null;
+    try {
+      const res = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller ? controller.signal : undefined,
+        body: JSON.stringify({ text, sourceLang, targetLang })
+      });
+      if (!res || !res.ok) return null;
+      const data = await res.json();
+      if (data && data.ok === true && data.engine === 'earflow-neural' && typeof data.translatedText === 'string' && data.translatedText.trim()) {
+        return data.translatedText.trim();
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      if (timerId) clearTimeout(timerId);
+    }
+  }
+
+  // Tier 2: Chrome Built-in On-Device Translator API cache
+  const browserTranslatorCache = new Map();
+
+  async function tryBrowserOnDeviceTranslate(text, sourceLang, targetLang) {
+    if (typeof globalScope === 'undefined') return null;
+
+    const cacheKey = `${sourceLang}->${targetLang}`;
+
+    // Modern Chrome Translator API (window.Translator)
+    if (globalScope.Translator && typeof globalScope.Translator.create === 'function') {
+      try {
+        let translator = browserTranslatorCache.get(cacheKey);
+        if (!translator) {
+          if (typeof globalScope.Translator.availability === 'function') {
+            const avail = await globalScope.Translator.availability({
+              sourceLanguage: sourceLang,
+              targetLanguage: targetLang
+            });
+            if (avail === 'unavailable' || avail === 'no') return null;
+          }
+          translator = await globalScope.Translator.create({
+            sourceLanguage: sourceLang,
+            targetLanguage: targetLang
+          });
+          browserTranslatorCache.set(cacheKey, translator);
+        }
+        const out = await translator.translate(text);
+        if (out && typeof out === 'string' && out.trim()) {
+          return out.trim();
+        }
+      } catch {
+        return null;
+      }
+    }
+
+    // Legacy experimental self.ai.translator API
+    if (globalScope.ai && globalScope.ai.translator && typeof globalScope.ai.translator.create === 'function') {
+      try {
+        let translator = browserTranslatorCache.get(`ai:${cacheKey}`);
+        if (!translator) {
+          translator = await globalScope.ai.translator.create({
+            sourceLanguage: sourceLang,
+            targetLanguage: targetLang
+          });
+          browserTranslatorCache.set(`ai:${cacheKey}`, translator);
+        }
+        const out = await translator.translate(text);
+        if (out && typeof out === 'string' && out.trim()) {
+          return out.trim();
+        }
+      } catch {
+        return null;
+      }
+    }
+
+    return null;
+  }
+
+  function buildAiPrompts({ text, sourceLang, targetLang, style, mode, glossaryHits }) {
+    const srcName = sourceLang === 'vi' ? 'Vietnamese' : 'English';
+    const dstName = targetLang === 'vi' ? 'Vietnamese' : 'English';
+    const styleGuide = STYLE_PROMPTS[style] || STYLE_PROMPTS.natural;
+    const modeNote = mode ? `Listening context: ${mode}.` : '';
+
+    let glossaryBlock = '';
+    if (Array.isArray(glossaryHits) && glossaryHits.length > 0) {
+      const pairs = glossaryHits
+        .slice(0, 8)
+        .map(h => (sourceLang === 'en' ? `"${h.en}" => "${h.vi}"` : `"${h.vi}" => "${h.en}"`))
+        .join('; ');
+      glossaryBlock = `Preferred personal glossary terms (apply naturally where relevant): ${pairs}.`;
+    }
+
+    const systemPrompt = [
+      `You are EarFlow, a real-time bilingual audio interpreter (${srcName} to ${dstName}).`,
+      styleGuide,
+      modeNote,
+      glossaryBlock,
+      'Return ONLY the final translated text with no quotes, labels, notes, or markdown.'
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    return {
+      systemPrompt,
+      userPrompt: text
+    };
+  }
+
+  function describeHttpError(status) {
+    if (status === 401 || status === 403) return `API Key không hợp lệ hoặc thiếu quyền (HTTP ${status})`;
+    if (status === 429) return 'Hết hạn mức hoặc giới hạn tốc độ API (HTTP 429)';
+    if (status >= 500) return `Máy chủ AI đang quá tải (HTTP ${status})`;
+    return `Yêu cầu AI thất bại (HTTP ${status})`;
+  }
+
+  async function callByoAiTranslate({ text, sourceLang, targetLang, aiConfig, glossaryHits, mode }) {
+    if (typeof fetch !== 'function') {
+      throw new Error('Trình duyệt không hỗ trợ fetch');
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new Error('Thiết bị đang ngoại tuyến (offline)');
+    }
+
+    const provider = aiConfig.provider || 'gemini';
+    const rawKey = String(aiConfig.rawKey || '').trim();
+    if (!rawKey) {
+      throw new Error('Chưa có API Key đầy đủ để gọi AI');
+    }
+
+    const { systemPrompt, userPrompt } = buildAiPrompts({
+      text,
+      sourceLang,
+      targetLang,
+      style: aiConfig.style,
+      mode,
+      glossaryHits
+    });
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
+    try {
+      let response;
+      if (provider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(rawKey)}`;
+        response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 256 }
+          })
+        });
+        if (!response.ok) {
+          throw new Error(describeHttpError(response.status));
+        }
+        const data = await response.json();
+        const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+        const output = Array.isArray(parts) ? parts.map(p => p.text || '').join('').trim() : '';
+        if (!output) throw new Error('Gemini trả về kết quả trống');
+        return output;
+      }
+
+      let endpoint;
+      let model;
+      const extraHeaders = {};
+      if (provider === 'groq') {
+        endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+        model = 'llama-3.3-70b-versatile';
+      } else if (provider === 'openai') {
+        endpoint = 'https://api.openai.com/v1/chat/completions';
+        model = 'gpt-4o-mini';
+      } else if (provider === 'openrouter') {
+        endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+        model = aiConfig.model || 'google/gemini-2.5-flash';
+        extraHeaders['HTTP-Referer'] =
+          typeof globalScope !== 'undefined' && globalScope.location && globalScope.location.origin
+            ? globalScope.location.origin
+            : 'https://earflow-vn.vercel.app';
+        extraHeaders['X-Title'] = 'EarFlow';
+      } else if (provider === 'custom') {
+        endpoint = String(aiConfig.endpoint || '').trim();
+        if (!/^https?:\/\/.+/.test(endpoint)) {
+          throw new Error('Custom Endpoint URL không hợp lệ');
+        }
+        model = aiConfig.model || 'gpt-4o-mini';
+      } else {
+        throw new Error(`Nhà cung cấp AI không được hỗ trợ: ${provider}`);
+      }
+
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${rawKey}`,
+          ...extraHeaders
+        },
+        signal: controller ? controller.signal : undefined,
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ],
+          temperature: 0.2,
+          max_tokens: 256
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(describeHttpError(response.status));
+      }
+      const data = await response.json();
+      const output =
+        data &&
+        data.choices &&
+        data.choices[0] &&
+        data.choices[0].message &&
+        typeof data.choices[0].message.content === 'string'
+          ? data.choices[0].message.content.trim()
+          : '';
+      if (!output) throw new Error('API trả về kết quả trống');
+      return output;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Quá thời gian chờ phản hồi AI (12s)');
+      }
+      if (err instanceof TypeError) {
+        throw new Error('Lỗi mạng hoặc bị chặn CORS khi gọi AI');
+      }
+      throw err;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+  }
+
+  async function translateSegment({ text, sourceLang = 'auto', targetLang, aiConfig, vocabList, mode } = {}) {
+    const startMs = Date.now();
+    const clean = normalizeText(text);
+    const activeVocab = Array.isArray(vocabList) && vocabList.length > 0 ? vocabList : FALLBACK_VOCAB_ENTRIES;
+
+    const resolvedSource =
+      sourceLang === 'en' || sourceLang === 'vi' ? sourceLang : detectLanguage(clean);
+    const resolvedTarget =
+      targetLang === 'en' || targetLang === 'vi'
+        ? targetLang === resolvedSource
+          ? resolvedSource === 'en'
+            ? 'vi'
+            : 'en'
+          : targetLang
+        : resolvedSource === 'en'
+          ? 'vi'
+          : 'en';
+
+    const glossaryHits = findGlossaryHits(clean, activeVocab);
+
+    if (!clean) {
+      return {
+        translatedText: '',
+        sourceLang: resolvedSource,
+        targetLang: resolvedTarget,
+        tier: 'offline-glossary',
+        engineLabel: 'On-device Glossary',
+        provider: null,
+        glossaryHits: [],
+        latencyMs: 0,
+        usedFallback: false,
+        fallbackReason: null
+      };
+    }
+
+    let usedFallback = false;
+    let fallbackReason = null;
+
+    // Tier 1: Real BYO AI API when connected with a real rawKey
+    if (aiConfig && aiConfig.connected) {
+      if (aiConfig.rawKey && String(aiConfig.rawKey).trim().length >= 8) {
+        try {
+          const aiText = await callByoAiTranslate({
+            text: clean,
+            sourceLang: resolvedSource,
+            targetLang: resolvedTarget,
+            aiConfig,
+            glossaryHits,
+            mode
+          });
+          return {
+            translatedText: aiText,
+            sourceLang: resolvedSource,
+            targetLang: resolvedTarget,
+            tier: 'ai',
+            engineLabel: `AI · ${(aiConfig.provider || 'gemini').toUpperCase()}`,
+            provider: aiConfig.provider || 'gemini',
+            glossaryHits,
+            latencyMs: Math.max(1, Date.now() - startMs),
+            usedFallback: false,
+            fallbackReason: null
+          };
+        } catch (err) {
+          fallbackReason = err && err.message ? err.message : 'Không thể gọi API AI';
+          if (aiConfig.autoFallback === false) {
+            return {
+              translatedText: `[Lỗi AI: ${fallbackReason}]`,
+              sourceLang: resolvedSource,
+              targetLang: resolvedTarget,
+              tier: 'ai-error',
+              engineLabel: 'AI · Lỗi kết nối',
+              provider: aiConfig.provider || 'gemini',
+              glossaryHits,
+              latencyMs: Math.max(1, Date.now() - startMs),
+              usedFallback: false,
+              fallbackReason,
+              error: true
+            };
+          }
+          usedFallback = true;
+        }
+      } else if (aiConfig.autoFallback !== false) {
+        usedFallback = true;
+        fallbackReason = 'Chưa có API Key đầy đủ (vui lòng nhập lại trong Cài đặt AI)';
+      }
+    }
+
+    // Tier 2a: Chrome Built-in On-Device Translator API
+    const onDeviceText = await tryBrowserOnDeviceTranslate(clean, resolvedSource, resolvedTarget);
+    if (onDeviceText) {
+      return {
+        translatedText: onDeviceText,
+        sourceLang: resolvedSource,
+        targetLang: resolvedTarget,
+        tier: 'browser-on-device',
+        engineLabel: 'Chrome On-device Translator',
+        provider: null,
+        glossaryHits,
+        latencyMs: Math.max(1, Date.now() - startMs),
+        usedFallback,
+        fallbackReason
+      };
+    }
+
+    // Tier 2b: Built-in Free Neural Translator (/api/translate on Vercel, zero API key required)
+    const serverNeuralText = await tryServerFreeTranslate(clean, resolvedSource, resolvedTarget);
+    if (serverNeuralText) {
+      return {
+        translatedText: serverNeuralText,
+        sourceLang: resolvedSource,
+        targetLang: resolvedTarget,
+        tier: 'free-neural',
+        engineLabel: 'EarFlow Neural · Free',
+        provider: null,
+        glossaryHits,
+        latencyMs: Math.max(1, Date.now() - startMs),
+        usedFallback,
+        fallbackReason
+      };
+    }
+
+    // Tier 3: 100% Offline Phrasebook & Grammar Translator
+    const offlineText = translateOfflineFallback(
+      clean,
+      resolvedSource,
+      resolvedTarget,
+      activeVocab,
+      glossaryHits
+    );
+
+    return {
+      translatedText: offlineText,
+      sourceLang: resolvedSource,
+      targetLang: resolvedTarget,
+      tier: 'offline-glossary',
+      engineLabel: 'Offline Phrase & Glossary',
+      provider: null,
+      glossaryHits,
+      latencyMs: Math.max(1, Date.now() - startMs),
+      usedFallback,
+      fallbackReason
+    };
+  }
+
+  // Real Web Speech Recognition wrapper with continuous auto-restart & Echo Guard
+  function getSpeechRecognitionCtor() {
+    if (typeof globalScope === 'undefined') return null;
+    return globalScope.SpeechRecognition || globalScope.webkitSpeechRecognition || null;
+  }
+
+  function isSpeechRecognitionSupported() {
+    return Boolean(getSpeechRecognitionCtor());
+  }
+
+  function createSpeechListener(options = {}) {
+    const Ctor = getSpeechRecognitionCtor();
+    let direction = options.direction || 'auto';
+    let autoLangHint = options.initialAutoLang === 'vi' ? 'vi-VN' : 'en-US';
+    let active = false;
+    let pausedForEcho = false;
+    let fatalError = false;
+    let recognition = null;
+    let restartTimer = null;
+    let echoResumeTimer = null;
+    let consecutiveFastRestarts = 0;
+    let gotResultInTurn = false;
+    const MAX_CONSECUTIVE_RESTARTS = 6;
+
+    function resolveRecognitionLang() {
+      if (direction === 'en-vi') return 'en-US';
+      if (direction === 'vi-en') return 'vi-VN';
+      return autoLangHint;
+    }
+
+    function clearTimers() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+      if (echoResumeTimer) {
+        clearTimeout(echoResumeTimer);
+        echoResumeTimer = null;
+      }
+    }
+
+    function emitStatus(status, detail) {
+      if (typeof options.onStatus === 'function') {
+        options.onStatus(status, detail);
+      }
+    }
+
+    function spawnRecognition() {
+      if (!Ctor || !active || pausedForEcho || fatalError) return;
+      gotResultInTurn = false;
+      try {
+        recognition = new Ctor();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+        recognition.lang = resolveRecognitionLang();
+
+        recognition.onstart = () => {
+          emitStatus('listening', recognition.lang);
+        };
+
+        recognition.onresult = event => {
+          if (pausedForEcho || !active) return;
+          let interimTranscript = '';
+          let finalTranscript = '';
+          let bestConfidence = 0.94;
+
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const res = event.results[i];
+            if (!res || !res[0]) continue;
+            const transcript = res[0].transcript || '';
+            if (typeof res[0].confidence === 'number' && res[0].confidence > 0) {
+              bestConfidence = res[0].confidence;
+            }
+            if (res.isFinal) {
+              finalTranscript += transcript;
+            } else {
+              interimTranscript += transcript;
+            }
+          }
+
+          const currentLangHint = recognition.lang.startsWith('vi') ? 'vi' : 'en';
+          if (interimTranscript.trim() || finalTranscript.trim()) {
+            gotResultInTurn = true;
+            consecutiveFastRestarts = 0;
+          }
+          if (interimTranscript.trim() && typeof options.onInterim === 'function') {
+            options.onInterim(interimTranscript.trim(), currentLangHint);
+          }
+          if (finalTranscript.trim() && typeof options.onFinal === 'function') {
+            options.onFinal(finalTranscript.trim(), currentLangHint, bestConfidence);
+          }
+        };
+
+        recognition.onerror = event => {
+          const code = (event && event.error) || 'unknown';
+          if (code === 'no-speech' || code === 'aborted') {
+            // Benign transient event while continuous listening or echo pausing
+            return;
+          }
+          if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+            fatalError = true;
+            active = false;
+            const msg =
+              code === 'audio-capture'
+                ? 'Không tìm thấy micro trên thiết bị. Hãy kiểm tra kết nối mic hoặc chuyển sang chế độ Demo.'
+                : 'Trình duyệt chưa cấp quyền Micro. Hãy cho phép Micro hoặc chuyển sang chế độ Demo.';
+            emitStatus('error', msg);
+            if (typeof options.onError === 'function') {
+              options.onError(code, msg);
+            }
+            return;
+          }
+          if (typeof options.onError === 'function') {
+            options.onError(code, `Lỗi nhận dạng giọng nói (${code})`);
+          }
+        };
+
+        recognition.onend = () => {
+          recognition = null;
+          if (!active || pausedForEcho || fatalError) {
+            if (!active) emitStatus('stopped', '');
+            return;
+          }
+          if (!gotResultInTurn) {
+            consecutiveFastRestarts++;
+          } else {
+            consecutiveFastRestarts = 0;
+          }
+          if (consecutiveFastRestarts > MAX_CONSECUTIVE_RESTARTS) {
+            active = false;
+            clearTimers();
+            const msg = 'Tạm dừng micro do luồng nhận dạng ngắt liên tiếp nhiều lần. Hãy bấm Activate để thử lại.';
+            emitStatus('error', msg);
+            if (typeof options.onError === 'function') {
+              options.onError('restart-cap', msg);
+            }
+            return;
+          }
+          const backoffMs =
+            consecutiveFastRestarts <= 1
+              ? 220
+              : Math.min(4000, 220 * Math.pow(2, consecutiveFastRestarts - 1));
+          emitStatus('restarting', resolveRecognitionLang());
+          clearTimers();
+          restartTimer = setTimeout(() => {
+            if (active && !pausedForEcho && !fatalError) {
+              spawnRecognition();
+            }
+          }, backoffMs);
+        };
+
+        recognition.start();
+      } catch (err) {
+        recognition = null;
+        if (typeof options.onError === 'function') {
+          options.onError('start-failed', (err && err.message) || 'Không thể khởi chạy micro');
+        }
+      }
+    }
+
+    return {
+      isSupported() {
+        return Boolean(Ctor);
+      },
+      isActive() {
+        return active;
+      },
+      start() {
+        if (!Ctor) {
+          if (typeof options.onError === 'function') {
+            options.onError(
+              'unsupported',
+              'Trình duyệt không hỗ trợ Web Speech API. Vui lòng dùng Chrome/Edge hoặc chuyển sang chế độ Demo.'
+            );
+          }
+          return false;
+        }
+        fatalError = false;
+        pausedForEcho = false;
+        consecutiveFastRestarts = 0;
+        gotResultInTurn = false;
+        active = true;
+        clearTimers();
+        if (recognition) {
+          try {
+            recognition.abort();
+          } catch {
+            // ignore
+          }
+          recognition = null;
+        }
+        spawnRecognition();
+        return true;
+      },
+      stop() {
+        active = false;
+        pausedForEcho = false;
+        clearTimers();
+        if (recognition) {
+          try {
+            recognition.onend = null;
+            recognition.abort();
+          } catch {
+            // ignore
+          }
+          recognition = null;
+        }
+        emitStatus('stopped', '');
+      },
+      setDirection(nextDir) {
+        direction = nextDir || 'auto';
+        if (active && !pausedForEcho && recognition) {
+          try {
+            recognition.stop();
+          } catch {
+            // onend will restart with new lang
+          }
+        }
+      },
+      setAutoLangHint(lang) {
+        autoLangHint = lang === 'vi' ? 'vi-VN' : 'en-US';
+      },
+      pauseForEcho() {
+        if (!active || pausedForEcho) return;
+        pausedForEcho = true;
+        clearTimers();
+        emitStatus('paused-echo', 'Echo Guard');
+        if (recognition) {
+          try {
+            recognition.abort();
+          } catch {
+            // ignore
+          }
+          recognition = null;
+        }
+      },
+      resumeAfterEcho() {
+        if (!active || !pausedForEcho) return;
+        clearTimers();
+        // Wait 260ms for speaker room reverb to dissipate before opening mic again
+        echoResumeTimer = setTimeout(() => {
+          pausedForEcho = false;
+          if (active && !fatalError) {
+            spawnRecognition();
+          }
+        }, 260);
+      }
+    };
+  }
+
+  // Real SpeechSynthesis TTS with smart voice picker & auto-speed queue
+  const ttsQueue = [];
+  let ttsSpeaking = false;
+  let cachedVoices = [];
+
+  function isSpeechSynthesisSupported() {
+    return (
+      typeof globalScope !== 'undefined' &&
+      'speechSynthesis' in globalScope &&
+      typeof globalScope.SpeechSynthesisUtterance === 'function'
+    );
+  }
+
+  function loadVoices() {
+    if (!isSpeechSynthesisSupported()) return [];
+    try {
+      const v = globalScope.speechSynthesis.getVoices();
+      if (Array.isArray(v) && v.length > 0) {
+        cachedVoices = v;
+      }
+    } catch {
+      // ignore
+    }
+    return cachedVoices;
+  }
+
+  if (isSpeechSynthesisSupported() && typeof globalScope.speechSynthesis.addEventListener === 'function') {
+    globalScope.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    loadVoices();
+  }
+
+  function getBestVoice(lang) {
+    const voices = loadVoices();
+    if (!voices.length) return null;
+    const isVi = String(lang || '').toLowerCase().startsWith('vi');
+    const targetPrefix = isVi ? 'vi' : 'en';
+    const preferredLocale = isVi ? 'vi-vn' : 'en-us';
+
+    const matching = voices.filter(v => String(v.lang || '').toLowerCase().startsWith(targetPrefix));
+    if (!matching.length) return null;
+
+    const scoreVoice = voice => {
+      const name = String(voice.name || '').toLowerCase();
+      const vLang = String(voice.lang || '').toLowerCase();
+      let score = 0;
+      if (vLang === preferredLocale) score += 20;
+      if (name.includes('natural') || name.includes('neural') || name.includes('enhanced')) score += 15;
+      if (name.includes('google') || name.includes('microsoft') || name.includes('siri') || name.includes('linh') || name.includes('an') || name.includes('hoaimy')) {
+        score += 10;
+      }
+      if (voice.localService) score += 4;
+      if (voice.default) score += 2;
+      return score;
+    };
+
+    matching.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+    return matching[0];
+  }
+
+  function resolvePlaybackRate(rate, pendingCount) {
+    if (rate === 'auto') {
+      return pendingCount > 1 ? 1.2 : 1.0;
+    }
+    const parsed = Number(rate);
+    if (Number.isFinite(parsed) && parsed >= 0.6 && parsed <= 2.0) {
+      return parsed;
+    }
+    return 1.0;
+  }
+
+  function processTtsQueue() {
+    if (ttsSpeaking || ttsQueue.length === 0) return;
+
+    const job = ttsQueue.shift();
+    const pendingTotal = ttsQueue.length + 1;
+    const effectiveRate = resolvePlaybackRate(job.rate, pendingTotal);
+
+    if (!isSpeechSynthesisSupported()) {
+      ttsSpeaking = true;
+      if (typeof job.onStart === 'function') job.onStart(effectiveRate);
+      setTimeout(() => {
+        ttsSpeaking = false;
+        if (typeof job.onEnd === 'function') job.onEnd();
+        processTtsQueue();
+      }, 900);
+      return;
+    }
+
+    ttsSpeaking = true;
+    const utterance = new globalScope.SpeechSynthesisUtterance(job.text);
+    const targetLang = String(job.lang || '').toLowerCase().startsWith('vi') ? 'vi-VN' : 'en-US';
+    utterance.lang = targetLang;
+    utterance.rate = effectiveRate;
+    const bestVoice = getBestVoice(targetLang);
+    if (bestVoice) utterance.voice = bestVoice;
+
+    let finished = false;
+    let safetyTimer = null;
+
+    const complete = () => {
+      if (finished) return;
+      finished = true;
+      if (safetyTimer) clearTimeout(safetyTimer);
+      ttsSpeaking = false;
+      if (typeof job.onEnd === 'function') job.onEnd();
+      processTtsQueue();
+    };
+
+    utterance.onstart = () => {
+      if (typeof job.onStart === 'function') job.onStart(effectiveRate);
+    };
+    utterance.onend = complete;
+    utterance.onerror = complete;
+
+    // Fallback safety timer in case a browser swallows onend
+    const approxMs = Math.min(20000, Math.max(3500, job.text.length * 110));
+    safetyTimer = setTimeout(complete, approxMs);
+
+    try {
+      if (job.interrupt) {
+        globalScope.speechSynthesis.cancel();
+      }
+      globalScope.speechSynthesis.speak(utterance);
+    } catch {
+      complete();
+    }
+  }
+
+  function speakText(text, lang = 'vi', rate = 'auto', onStart, onEnd, options = {}) {
+    const clean = normalizeText(text).replace(/^\[[^\]]+\]\s*/, '').trim();
+    if (!clean) {
+      if (typeof onEnd === 'function') onEnd();
+      return { queued: 0, rate: 1.0 };
+    }
+
+    if (options && options.interrupt) {
+      ttsQueue.length = 0;
+      ttsSpeaking = false;
+      if (isSpeechSynthesisSupported()) {
+        try {
+          globalScope.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    ttsQueue.push({
+      text: clean,
+      lang,
+      rate,
+      onStart,
+      onEnd,
+      interrupt: Boolean(options && options.interrupt)
+    });
+
+    const queueDepth = ttsQueue.length + (ttsSpeaking ? 1 : 0);
+    const previewRate = resolvePlaybackRate(rate, queueDepth);
+    processTtsQueue();
+    return { queued: queueDepth, rate: previewRate };
+  }
+
+  function stopSpeaking() {
+    ttsQueue.length = 0;
+    ttsSpeaking = false;
+    if (isSpeechSynthesisSupported()) {
+      try {
+        globalScope.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function getTtsQueueLength() {
+    return ttsQueue.length + (ttsSpeaking ? 1 : 0);
+  }
+
+  // ===== Auto-Device-Permissions Bootstrap & Real Audio Device Enumeration =====
+  let wakeLockSentinel = null;
+  let sharedAudioContext = null;
+  let lastMicGrantState = null;
+  let lastStoragePersisted = null;
+
+  const SPEAKER_RE = /\b(speaker(?:s|phone)?|loudspeaker|loa|built-in output|internal speaker|phone speaker)\b/i;
+  const BLUETOOTH_RE = /(bluetooth|airpods|buds|headset|wireless)/i;
+
+  function isSpeakerOutput(deviceName) {
+    return SPEAKER_RE.test(String(deviceName || '').trim());
+  }
+
+  function isWakeLockActive() {
+    return Boolean(wakeLockSentinel && !wakeLockSentinel.released);
+  }
+
+  async function acquireWakeLock() {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    if (!nav || !nav.wakeLock || typeof nav.wakeLock.request !== 'function') {
+      return false;
+    }
+    if (isWakeLockActive()) return true;
+    try {
+      const sentinel = await nav.wakeLock.request('screen');
+      wakeLockSentinel = sentinel;
+      if (sentinel && typeof sentinel.addEventListener === 'function') {
+        sentinel.addEventListener('release', () => {
+          if (wakeLockSentinel === sentinel) {
+            wakeLockSentinel = null;
+          }
+        });
+      }
+      return true;
+    } catch {
+      wakeLockSentinel = null;
+      return false;
+    }
+  }
+
+  async function releaseWakeLock() {
+    if (!wakeLockSentinel) return false;
+    const current = wakeLockSentinel;
+    wakeLockSentinel = null;
+    try {
+      if (!current.released && typeof current.release === 'function') {
+        await current.release();
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function enumerateAudioDevices() {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    if (!nav || !nav.mediaDevices || typeof nav.mediaDevices.enumerateDevices !== 'function') {
+      return { supported: false, audioInputs: [], audioOutputs: [], hasRealDevices: false };
+    }
+
+    try {
+      const rawDevices = await nav.mediaDevices.enumerateDevices();
+      const list = Array.isArray(rawDevices) ? rawDevices : [];
+      const audioInputs = [];
+      const audioOutputs = [];
+      let realCount = 0;
+
+      list.forEach((dev, idx) => {
+        if (!dev || (dev.kind !== 'audioinput' && dev.kind !== 'audiooutput')) return;
+        const rawLabel = String(dev.label || '').trim();
+        const rawId = String(dev.deviceId || '').trim();
+        const isGenericId = !rawId || rawId === 'default' || rawId === 'communications';
+        const isReal = Boolean(rawLabel) || !isGenericId;
+        if (isReal) realCount++;
+
+        const isBluetooth = BLUETOOTH_RE.test(rawLabel);
+        const tag = isBluetooth ? 'BLUETOOTH' : isReal ? 'REAL DEVICE' : 'FALLBACK';
+        const fallbackLabel =
+          dev.kind === 'audiooutput'
+            ? rawId === 'default'
+              ? 'Default audio output'
+              : `Audio output ${audioOutputs.length + 1}`
+            : rawId === 'default'
+              ? 'Default microphone'
+              : `Microphone ${audioInputs.length + 1}`;
+
+        const mapped = {
+          deviceId: rawId || `${dev.kind}-${idx}`,
+          groupId: String(dev.groupId || ''),
+          kind: dev.kind,
+          label: rawLabel || fallbackLabel,
+          hasLabel: Boolean(rawLabel),
+          isReal,
+          isBluetooth,
+          isSpeaker: dev.kind === 'audiooutput' ? isSpeakerOutput(rawLabel || fallbackLabel) : false,
+          tag
+        };
+
+        if (dev.kind === 'audioinput') {
+          audioInputs.push(mapped);
+        } else {
+          audioOutputs.push(mapped);
+        }
+      });
+
+      const realOutputs = audioOutputs.filter(d => d.isReal);
+      const hasRealDevices = realCount > 0 && realOutputs.some(d => d.hasLabel);
+
+      return {
+        supported: true,
+        audioInputs,
+        audioOutputs: hasRealDevices ? realOutputs : [],
+        hasRealDevices
+      };
+    } catch {
+      return { supported: true, audioInputs: [], audioOutputs: [], hasRealDevices: false };
+    }
+  }
+
+  async function safeQueryPermission(name) {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    if (!nav || !nav.permissions || typeof nav.permissions.query !== 'function') {
+      return null;
+    }
+    try {
+      const status = await nav.permissions.query({ name });
+      return status || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function normalizePermState(rawState) {
+    if (rawState === 'granted') return 'granted';
+    if (rawState === 'denied') return 'denied';
+    if (rawState === 'prompt' || rawState === 'default') return 'prompt';
+    return 'unsupported';
+  }
+
+  async function queryAllDevicePermissions() {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+
+    // 1. Microphone
+    let micState = 'unsupported';
+    let micDetail = 'Trình duyệt không hỗ trợ ghi âm Micro';
+    const hasGetUserMedia = Boolean(nav && nav.mediaDevices && typeof nav.mediaDevices.getUserMedia === 'function');
+    if (hasGetUserMedia) {
+      const micStatus = await safeQueryPermission('microphone');
+      if (micStatus && micStatus.state) {
+        micState = normalizePermState(micStatus.state);
+      } else if (lastMicGrantState) {
+        micState = lastMicGrantState;
+      } else {
+        micState = 'prompt';
+      }
+      micDetail =
+        micState === 'granted'
+          ? 'Đã cấp quyền thu âm trực tiếp'
+          : micState === 'denied'
+            ? 'Đang bị chặn — mở cài đặt trình duyệt để cấp lại'
+            : 'Chờ cấp quyền khi kích hoạt Mic thật';
+    }
+
+    // 2. Audio Devices Enumeration
+    const devScan = await enumerateAudioDevices();
+    let devicesState = 'unsupported';
+    let devicesDetail = 'Trình duyệt không hỗ trợ liệt kê thiết bị âm thanh';
+    if (devScan.supported) {
+      if (devScan.hasRealDevices) {
+        devicesState = 'granted';
+        devicesDetail = `Đã nhận ${devScan.audioOutputs.length} đầu ra & ${devScan.audioInputs.length} micro thật`;
+      } else if (micState === 'denied') {
+        devicesState = 'denied';
+        devicesDetail = 'Cần quyền Micro để đọc tên thiết bị Bluetooth thật';
+      } else {
+        devicesState = 'prompt';
+        devicesDetail = 'Dùng danh sách mặc định đến khi cấp quyền Micro';
+      }
+    }
+
+    // 3. Screen Wake Lock
+    let wakeState = 'unsupported';
+    let wakeDetail = 'Trình duyệt không hỗ trợ Screen Wake Lock';
+    if (nav && nav.wakeLock && typeof nav.wakeLock.request === 'function') {
+      if (isWakeLockActive()) {
+        wakeState = 'granted';
+        wakeDetail = 'Đang giữ màn hình luôn sáng trong phiên dịch';
+      } else {
+        const wakeStatus = await safeQueryPermission('screen-wake-lock');
+        if (wakeStatus && wakeStatus.state) {
+          wakeState = normalizePermState(wakeStatus.state);
+        } else {
+          wakeState = 'prompt';
+        }
+        wakeDetail =
+          wakeState === 'granted'
+            ? 'Sẵn sàng giữ màn hình sáng khi dịch liên tục'
+            : wakeState === 'denied'
+              ? 'Hệ thống đang chặn giữ sáng màn hình'
+              : 'Tự kích hoạt giữ sáng khi bấm Cấp quyền hoặc dịch';
+      }
+    }
+
+    // 4. Persistent Storage
+    let storageState = 'unsupported';
+    let storageDetail = 'Trình duyệt dùng bộ nhớ cục bộ tiêu chuẩn';
+    if (nav && nav.storage && typeof nav.storage.persisted === 'function') {
+      let persisted = false;
+      try {
+        persisted = Boolean(await nav.storage.persisted());
+      } catch {
+        persisted = Boolean(lastStoragePersisted);
+      }
+      if (persisted || lastStoragePersisted === true) {
+        storageState = 'granted';
+        storageDetail = 'Kho từ vựng & lịch sử được bảo vệ khỏi tự xóa';
+      } else {
+        const storageStatus = await safeQueryPermission('persistent-storage');
+        storageState = storageStatus && storageStatus.state ? normalizePermState(storageStatus.state) : 'prompt';
+        storageDetail =
+          storageState === 'denied'
+            ? 'Trình duyệt từ chối lưu trữ bền vững'
+            : 'Chưa khóa bền vững — có thể xin lưu trữ ưu tiên';
+      }
+    }
+
+    // 5. System Notifications
+    let notifState = 'unsupported';
+    let notifDetail = 'Trình duyệt không hỗ trợ thông báo hệ thống';
+    if (typeof globalScope !== 'undefined' && 'Notification' in globalScope && globalScope.Notification) {
+      const rawNotif = globalScope.Notification.permission;
+      notifState = normalizePermState(rawNotif);
+      if (notifState === 'prompt') {
+        const notifStatus = await safeQueryPermission('notifications');
+        if (notifStatus && notifStatus.state) {
+          notifState = normalizePermState(notifStatus.state);
+        }
+      }
+      notifDetail =
+        notifState === 'granted'
+          ? 'Đã bật thông báo trạng thái phiên dịch'
+          : notifState === 'denied'
+            ? 'Đã tắt thông báo (EarFlow vẫn dùng toast trong app)'
+            : 'Tùy chọn — bật để nhận nhắc nhở khi thu nhỏ tab';
+    }
+
+    return {
+      microphone: { key: 'microphone', state: micState, label: 'Microphone', detail: micDetail },
+      devices: { key: 'devices', state: devicesState, label: 'Thiết bị âm thanh', detail: devicesDetail },
+      wakeLock: { key: 'wakeLock', state: wakeState, label: 'Giữ sáng màn hình', detail: wakeDetail },
+      storage: { key: 'storage', state: storageState, label: 'Lưu trữ bền vững', detail: storageDetail },
+      notifications: { key: 'notifications', state: notifState, label: 'Thông báo hệ thống', detail: notifDetail }
+    };
+  }
+
+  async function attachPermissionListeners(onChange) {
+    if (typeof onChange !== 'function') return [];
+    const names = ['microphone', 'notifications', 'persistent-storage', 'screen-wake-lock'];
+    const attached = [];
+    for (let i = 0; i < names.length; i++) {
+      const status = await safeQueryPermission(names[i]);
+      if (status) {
+        try {
+          status.onchange = () => onChange(names[i], status.state);
+          attached.push(status);
+        } catch {
+          // Ignore read-only permission status implementations
+        }
+      }
+    }
+    return attached;
+  }
+
+  async function requestAllDevicePermissions({ captureProfile = 'clean', forceEchoCancel = false } = {}) {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    let audioInputs = [];
+    let audioOutputs = [];
+    let hasRealDevices = false;
+    let audioContextState = 'unsupported';
+    let wakeLockActive = isWakeLockActive();
+
+    // Step 1: Microphone + Capture Profile -> enumerateAudioDevices() -> stop all tracks immediately
+    if (nav && nav.mediaDevices && typeof nav.mediaDevices.getUserMedia === 'function') {
+      let stream = null;
+      try {
+        try {
+          stream = await nav.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: Boolean(forceEchoCancel),
+              noiseSuppression: captureProfile === 'clean',
+              autoGainControl: false
+            }
+          });
+        } catch (err) {
+          if (err && (err.name === 'OverconstrainedError' || err.name === 'TypeError' || err.name === 'NotSupportedError')) {
+            stream = await nav.mediaDevices.getUserMedia({ audio: true });
+          } else {
+            throw err;
+          }
+        }
+        lastMicGrantState = 'granted';
+        const scanned = await enumerateAudioDevices();
+        audioInputs = scanned.audioInputs;
+        audioOutputs = scanned.audioOutputs;
+        hasRealDevices = scanned.hasRealDevices;
+      } catch (err) {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+          lastMicGrantState = 'denied';
+        }
+        const scanned = await enumerateAudioDevices();
+        audioInputs = scanned.audioInputs;
+        audioOutputs = scanned.audioOutputs;
+        hasRealDevices = scanned.hasRealDevices;
+      } finally {
+        if (stream && typeof stream.getTracks === 'function') {
+          stream.getTracks().forEach(track => {
+            try {
+              track.stop();
+            } catch {
+              // ignore
+            }
+          });
+        }
+      }
+    } else {
+      const scanned = await enumerateAudioDevices();
+      audioInputs = scanned.audioInputs;
+      audioOutputs = scanned.audioOutputs;
+      hasRealDevices = scanned.hasRealDevices;
+    }
+
+    // Step 2: AudioContext + TTS voices warm-up
+    try {
+      const AudioCtx =
+        typeof globalScope !== 'undefined' && (globalScope.AudioContext || globalScope.webkitAudioContext);
+      if (AudioCtx) {
+        if (!sharedAudioContext || sharedAudioContext.state === 'closed') {
+          sharedAudioContext = new AudioCtx();
+        }
+        if (sharedAudioContext.state === 'suspended' && typeof sharedAudioContext.resume === 'function') {
+          await sharedAudioContext.resume();
+        }
+        audioContextState = sharedAudioContext.state || 'running';
+      }
+      loadVoices();
+    } catch {
+      audioContextState = 'error';
+    }
+
+    // Step 3: Screen Wake Lock
+    try {
+      wakeLockActive = await acquireWakeLock();
+    } catch {
+      wakeLockActive = false;
+    }
+
+    // Step 4: System Notifications
+    try {
+      if (
+        typeof globalScope !== 'undefined' &&
+        'Notification' in globalScope &&
+        globalScope.Notification &&
+        globalScope.Notification.permission === 'default' &&
+        typeof globalScope.Notification.requestPermission === 'function'
+      ) {
+        await globalScope.Notification.requestPermission();
+      }
+    } catch {
+      // Ignore notification prompt blocks
+    }
+
+    // Step 5: Persistent Storage
+    try {
+      if (nav && nav.storage && typeof nav.storage.persist === 'function') {
+        lastStoragePersisted = Boolean(await nav.storage.persist());
+      }
+    } catch {
+      // Ignore storage persistence errors
+    }
+
+    const permissions = await queryAllDevicePermissions();
+    const entries = Object.values(permissions);
+    const grantedCount = entries.filter(item => item.state === 'granted').length;
+    const deniedLabels = entries.filter(item => item.state === 'denied').map(item => item.label);
+    const summary =
+      deniedLabels.length > 0
+        ? `Đã cấp ${grantedCount}/${entries.length} quyền · Đang chặn: ${deniedLabels.join(', ')}`
+        : `Đã cấp ${grantedCount}/${entries.length} quyền thiết bị sẵn sàng`;
+
+    return {
+      permissions,
+      audioInputs,
+      audioOutputs,
+      hasRealDevices,
+      wakeLockActive,
+      audioContextState,
+      summary
+    };
+  }
+
+  const EarFlowEngine = {
+    FALLBACK_VOCAB_ENTRIES,
+    DEMO_SCENARIOS,
+    detectLanguage,
+    findGlossaryHits,
+    translateSegment,
+    createSpeechListener,
+    isSpeechRecognitionSupported,
+    isSpeechSynthesisSupported,
+    getBestVoice,
+    speakText,
+    stopSpeaking,
+    getTtsQueueLength,
+    queryAllDevicePermissions,
+    attachPermissionListeners,
+    enumerateAudioDevices,
+    requestAllDevicePermissions,
+    acquireWakeLock,
+    releaseWakeLock,
+    isWakeLockActive,
+    isSpeakerOutput
+  };
+
+  if (typeof globalScope !== 'undefined') {
+    globalScope.EarFlowEngine = EarFlowEngine;
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = EarFlowEngine;
+  }
+})(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);

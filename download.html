@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#116b51" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="EarFlow" />
+  <title>Cài EarFlow · 1 chạm</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+    .one-box{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px 26px;text-align:center;box-shadow:var(--shadow)}
+    .one-icon{width:68px;height:68px;border-radius:18px;margin:0 auto 16px;display:block;box-shadow:0 10px 24px rgba(17,107,81,.2)}
+    .one-tag{display:inline-block;font:10px 'DM Mono',monospace;letter-spacing:.1em;color:var(--green);background:#e5f2ea;padding:5px 10px;border-radius:99px;margin-bottom:10px}
+    .one-box h1{margin:0 0 8px;font:700 28px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.8px}
+    .one-sub{margin:0 0 22px;color:var(--muted);font-size:13.5px;line-height:1.5}
+    .one-btn{width:100%;padding:16px 20px;font-size:15px;border-radius:14px}
+    .one-hint{margin:12px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+    .one-warn{margin:0 0 16px;padding:11px 13px;border-radius:12px;background:#fdf6ea;border:1px solid #ecd4a8;color:#7a5210;font-size:12px;line-height:1.45;text-align:left}
+    .one-foot{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+    .one-pills{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .one-pills button{padding:9px 10px;font-size:11.5px;border-radius:10px}
+    .one-open-web{font-size:12.5px;color:var(--green);font-weight:600}
+    .dl-guide-box{margin-top:18px;padding:16px;border-radius:16px;background:#eff7f0;border:1.5px solid #96c7aa;text-align:left}
+    .dl-guide-box h2{margin:0 0 10px;font:700 15px 'Space Grotesk',sans-serif;color:var(--green)}
+    .dl-guide-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+    .dl-guide-list li{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.48;color:var(--ink)}
+    .dl-guide-list li span{width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font:700 11px 'DM Mono',monospace;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px}
+    .dl-guide-list li strong{display:block;font-weight:700}
+    .dl-guide-retry{margin-top:12px;width:100%;padding:10px 12px;font-size:12px}
+  </style>
+</head>
+<body>
+  <main class="one-box">
+    <img class="one-icon" src="icons/icon-180.png" alt="EarFlow" />
+    <span class="one-tag" id="platformBadge">EARFLOW · MIỄN PHÍ</span>
+    <h1>Cài EarFlow vào máy</h1>
+    <p class="one-sub" id="platformSub">Dịch tai nghe Anh ↔ Việt · 250 từ vựng offline · Không cần tài khoản.</p>
+
+    <div class="one-warn hidden" id="inAppWarn">
+      ⚠ Bạn đang mở trong Zalo / Messenger. Hãy bấm <strong>⋮ / ⋯ → Mở bằng Chrome / Safari</strong> để cài 1 chạm.
+    </div>
+
+    <button class="primary one-btn" id="oneTapBtn" type="button">📲 Cài EarFlow vào máy</button>
+    <p class="one-hint" id="oneHint"></p>
+
+    <section class="dl-guide-box hidden" id="dlGuideBox" aria-live="polite">
+      <h2 id="dlGuideTitle">Hướng dẫn cài đặt</h2>
+      <ol class="dl-guide-list" id="dlGuideList"></ol>
+      <button class="btn-secondary dl-guide-retry hidden" id="dlRetryBtn" type="button">↻ Tải lại tệp cài đặt</button>
+    </section>
+
+    <div class="one-foot">
+      <div class="one-pills">
+        <button class="btn-secondary" id="copyAndroidBtn" type="button">📋 Copy link Android</button>
+        <button class="btn-secondary" id="copyIosBtn" type="button">📋 Copy link iPhone</button>
+      </div>
+      <a class="one-open-web" href="index.html">Mở dùng trực tiếp trên web →</a>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const ua = navigator.userAgent || '';
+      const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      const isInApp = /Zalo|FBAN|FBAV|Instagram|Line|MicroMessenger/i.test(ua);
+      const params = new URLSearchParams(window.location.search);
+      const forced = (params.get('platform') || '').toLowerCase();
+      const target = forced === 'ios' || (!forced && isIos) ? 'ios' : 'android';
+
+      const btn = document.getElementById('oneTapBtn');
+      const hint = document.getElementById('oneHint');
+      const badge = document.getElementById('platformBadge');
+      const guideBox = document.getElementById('dlGuideBox');
+      const guideTitle = document.getElementById('dlGuideTitle');
+      const guideList = document.getElementById('dlGuideList');
+      const retryBtn = document.getElementById('dlRetryBtn');
+      let lastDownloadUrl = '';
+
+      function escapeHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showGuide(title, steps, downloadUrl) {
+        guideTitle.textContent = title;
+        guideList.innerHTML = steps
+          .map(
+            (st, idx) =>
+              '<li><span>' +
+              (idx + 1) +
+              '</span><div><strong>' +
+              escapeHtml(st.t) +
+              '</strong>' +
+              escapeHtml(st.d) +
+              '</div></li>'
+          )
+          .join('');
+        lastDownloadUrl = downloadUrl || '';
+        retryBtn.classList.toggle('hidden', !lastDownloadUrl);
+        guideBox.classList.remove('hidden');
+      }
+
+      retryBtn.addEventListener('click', () => {
+        if (!lastDownloadUrl) return;
+        showToast('Đang tải lại tệp cài đặt...');
+        window.location.href = lastDownloadUrl;
+      });
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 3000);
+      }
+
+      if (isInApp) {
+        document.getElementById('inAppWarn').classList.remove('hidden');
+      }
+
+      if (window.location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+
+      let deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        btn.textContent = '✓ Đã cài EarFlow vào máy';
+        hint.textContent = 'Mở icon EarFlow ngay trên màn hình chính.';
+      });
+
+      if (target === 'ios') {
+        badge.textContent = 'IPHONE / IPAD · CÀI TRỰC TIẾP';
+        btn.textContent = '📲 Cài EarFlow vào iPhone';
+        hint.textContent = 'Bấm Cho phép → mở Cài đặt máy bấm Cài đặt.';
+      } else {
+        badge.textContent = 'ANDROID · CÀI 1 CHẠM';
+        btn.textContent = '📲 Cài EarFlow vào Android';
+        hint.textContent = params.get('apk_status') === 'webapk'
+          ? 'Bấm nút trên (hoặc ⋮ → Cài đặt ứng dụng trong Chrome).'
+          : 'Bấm 1 nút để cài trực tiếp ra màn hình chính.';
+      }
+
+      btn.addEventListener('click', async () => {
+        if (isInApp) {
+          showGuide(
+            'Mở bằng Safari / Chrome trước khi cài',
+            [
+              { t: 'Bấm ⋮ hoặc ⋯ ở góc trên phải', d: 'Chọn "Mở bằng Safari" (iPhone) hoặc "Mở bằng Chrome" (Android).' },
+              { t: 'Bấm lại nút cài đặt', d: 'Ứng dụng sẽ tự tải và cài ra màn hình chính.' }
+            ],
+            ''
+          );
+          showToast('Hãy mở link bằng Safari hoặc Chrome để cài được vào máy');
+          return;
+        }
+
+        if (target === 'ios') {
+          showGuide(
+            '3 bước cài EarFlow trên iPhone / iPad',
+            [
+              { t: 'Bấm "Cho phép" (Allow) trên Safari', d: 'Xác nhận tải hồ sơ ứng dụng EarFlow.' },
+              { t: 'Mở Cài đặt (Settings) → "Đã tải về hồ sơ"', d: 'Hoặc vào Cài đặt chung → Quản lý VPN & Thiết bị → EarFlow.' },
+              { t: 'Bấm "Cài đặt" (Install) ở góc trên phải', d: 'Nhập mật khẩu máy → Xong. Biểu tượng EarFlow sẽ hiện trên màn hình chính!' }
+            ],
+            '/downloads/earflow-ios.mobileconfig'
+          );
+          showToast('Đang tải hồ sơ cài đặt · Làm theo 3 bước trên màn hình');
+          setTimeout(() => {
+            window.location.href = '/downloads/earflow-ios.mobileconfig';
+          }, 260);
+          return;
+        }
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const res = await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          if (res && res.outcome === 'accepted') {
+            showToast('Đang cài EarFlow vào màn hình chính...');
+            return;
+          }
+        }
+        if (isAndroid) {
+          showGuide(
+            '3 bước cài EarFlow trên Android',
+            [
+              { t: 'Cách nhanh nhất: bấm ⋮ góc trên phải Chrome', d: 'Chọn "Cài đặt ứng dụng" (Install app) → Cài đặt.' },
+              { t: 'Hoặc mở tệp earflow-android.apk vừa tải', d: 'Nếu trình duyệt hỏi, chọn "Vẫn tải xuống" rồi chạm vào tệp để cài.' },
+              { t: 'Bật cho phép nguồn cài đặt (nếu máy hỏi)', d: 'Xác nhận Cài đặt rồi mở EarFlow trên màn hình chính.' }
+            ],
+            '/downloads/earflow-android.apk'
+          );
+          hint.textContent = 'Đang tải tệp cài đặt Android — làm theo hướng dẫn ngay bên dưới.';
+          showToast('Đang tải gói cài đặt Android...');
+          setTimeout(() => {
+            window.location.href = '/downloads/earflow-android.apk';
+          }, 260);
+          return;
+        }
+        showGuide(
+          'Mở link này trên điện thoại để cài 1 chạm',
+          [
+            { t: 'Copy link Android hoặc iPhone bên dưới', d: 'Gửi qua máy điện thoại của bạn rồi mở bằng Chrome / Safari.' },
+            { t: 'Hoặc dùng ngay trên máy tính', d: 'Bấm "Mở dùng trực tiếp trên web" bên dưới để dịch ngay.' }
+          ],
+          ''
+        );
+        showToast('Hãy mở link này trên điện thoại Android/iPhone để cài 1 chạm!');
+      });
+
+      const origin = window.location.protocol.startsWith('http') ? window.location.origin : 'https://earflow-vn.vercel.app';
+      document.getElementById('copyAndroidBtn').addEventListener('click', async () => {
+        const link = origin + '/android';
+        try { await navigator.clipboard.writeText(link); } catch {}
+        showToast('Đã copy link Android: ' + link);
+      });
+      document.getElementById('copyIosBtn').addEventListener('click', async () => {
+        const link = origin + '/ios';
+        try { await navigator.clipboard.writeText(link); } catch {}
+        showToast('Đã copy link iPhone: ' + link);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "rewrites": [
+    { "source": "/android", "destination": "/download.html?platform=android" },
+    { "source": "/ios", "destination": "/download.html?platform=ios" },
+    { "source": "/download", "destination": "/download.html" },
+    { "source": "/downloads/earflow-ios.mobileconfig", "destination": "/api/ios-profile" },
+    { "source": "/downloads/earflow-android.apk", "destination": "/api/android-apk" }
+  ],
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/version.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "EarFlow · Offline EN ↔ VI Live Translator",
+  "short_name": "EarFlow",
+  "description": "Ứng dụng nghe dịch song ngữ Anh ↔ Việt offline-first, miễn phí mặc định, hỗ trợ BYO API tùy chọn và kho từ vựng 2 lớp.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f7f2",
+  "theme_color": "#116b51",
+  "lang": "vi",
+  "categories": [
+    "utilities",
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
